@@ -1,0 +1,25 @@
+# Development lessons
+
+| Defect | Cause | Change and regression check |
+| --- | --- | --- |
+| Pavement and roofs lost colour | Direct and ambient lighting too strong | Rebalance energy and compare the yellow roof, windows and kerb in portrait renders. |
+| Crossing parked buses | Departure ran along the bay row | Use a separate through lane and reserve the bay until boarding completes. Replay three modes with the runtime rules. |
+| Overlay hid home street | Full-width navigation background | Extend the road mesh and leave button hit areas transparent. Check both rows in Arabic. |
+| Arabic stage pins missed road | Changing layout direction repositioned controls after assigning coordinates | Use text direction within buttons and project stops directly from world coordinates. Test selecting stop three. |
+| Some sorting seeds failed generation | Reverse moves excluded consolidations and singletons | Permit reversible actions, exclude immediate reversal and replay the witness for every seed. |
+| Empty menu after icon refactor | Name conflict with a Godot built-in and wrong argument count | Correct function signature and test actual pointer input through Play and game selection. |
+| Headless tap missed button | Test assumed fixed viewport offset | Offset HUD taps by the live control transform. |
+| Android template rejected export | Missing texture setting and unsupported SDK overrides | Enable ETC2, retain template SDK defaults, verify manifest in built APK. API 36 still needs another export configuration. |
+| 16 KiB test rejected the ARMv7 runtime | The initial ELF check required identical alignment from both ABIs | Check every ARM64 LOAD segment for at least 16 KiB and retain separate 4 KiB checks on 32-bit ARM. Record all offsets. Device startup remains unverified. |
+| Decorative fountain spray passed through plaza landmarks | Jet meshes were still visible underneath new models | Hide the jets except in the fountain theme and instantiate each motif in the test runner. |
+| Level map allowed skipping challenges | Selection previously accepted any index | Check the sequential completion frontier inside play_level. Tap a locked pin, solve one map, reload, and verify stage two opens with other modes still locked. |
+
+## 0.4.0
+- Lateral sliding came from switching axes at the dock. Use arc-length sampling and tangent steering through the approach and departure. Check both turns in the inspect clip.
+- Boarding used a fixed time and the vehicle centre. Target the door and animate successive walkers with distance-based steps.
+- Achievement totals resembled clickable buttons and mixed RTL fractions. Use separate counters, medal rows and progress tracks. Check Arabic screenshots after atlas changes. The gold medal cell includes a sliver of the crown, masked at the cell edge.
+
+## 0.5.0
+- GDScript can report a runtime error and still exit successfully. A numeric title comparison failed for language names. Guard it by type and reject logged errors from the menu suite even on zero exit.
+- The packed body material discarded transparent glass and lamp emission. Keep these parts outside the static shell and include seat count in the geometry cache key.
+- Combine drain geometry into a single mesh. Review the fixed-step recording separately from physical device benchmarks.

@@ -1,0 +1,1 @@
+Godot 4.5.1 Compatibility, standard APK template, API 36. First test a portrait diorama with an orthographic camera and rounded procedural coaches. Then validate deterministic lane stacks and boarding with search. Follow with campaign, station and persistence. Main risks are device rendering, multilingual font coverage, Android export and unverified consent requirements.
