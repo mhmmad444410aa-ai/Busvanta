@@ -7,6 +7,7 @@ out="${1:-/tmp/Busvanta-debug.apk}"
 "$engine" --headless --editor --import
 "$engine" --headless --script validate.gd
 "$engine" --headless --script motion_check.gd
+"$engine" --headless --script clearance.gd
 log="$(mktemp)"
 BUSVANTA_TEST=1 XDG_DATA_HOME="$(mktemp -d)" timeout 180 "$engine" --headless -- auto 2>&1 | tee "$log"
 grep -q "Gameplay and menus passed" "$log"

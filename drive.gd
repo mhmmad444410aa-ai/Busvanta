@@ -1,20 +1,37 @@
 extends RefCounted
 
 const DOCK=-5.5
-const LANE=-3.47
+const LANE=-3.30
 const OUTER=6.89
-const MERGE=2.57
+const MERGE=2.08
 
-static func route(origin,side,target):
+const DEPTH=[-.77,2.46,5.76,9.14]
+static func stall(row,count,index):
+ return Vector3((index-(count-1)*.5)*minf(4.,10.32/count),0,DEPTH[row])
+
+static func angle(row,side):
+ if row==3:return -PI*.5
+ return (PI if side<0 else 0.)+(.405 if row==1 else 0.)
+
+static func route(origin,side,target,row=0):
  var curve=Curve3D.new()
  curve.bake_interval=.045
  var x=side*OUTER
  var radius=min(1.32,(origin.z-LANE)*.49)
  var span=Vector3.RIGHT*radius*side
  var north=Vector3.FORWARD*radius
- var a=Vector3(x,0,origin.z)
+ var a=Vector3(x,0,11.93 if row==3 else origin.z)
  var b=Vector3(x,0,LANE)
- curve.add_point(origin)
+ if row==3:
+  var turn=Vector3(origin.x,0,a.z)
+  curve.add_point(origin)
+  curve.add_point(turn+north,Vector3.ZERO,-north*.552)
+  curve.add_point(turn+span,-span*.552)
+ elif row==1:
+  var axis=Vector3.RIGHT.rotated(Vector3.UP,angle(row,side))
+  curve.add_point(origin,Vector3.ZERO,axis*.79)
+  curve.add_point(origin+Vector3.RIGHT*side*1.47,Vector3.LEFT*side*.49)
+ else:curve.add_point(origin)
  curve.add_point(a-span,Vector3.ZERO,span*.552)
  curve.add_point(a+north,-north*.552)
  curve.add_point(b-north,Vector3.ZERO,north*.552)
@@ -50,9 +67,9 @@ static func timeline(path,departing):
  for i in range(1,count+1):
   var d=step*i
   var bend=abs(angle_difference(heading(path,d-.4),heading(path,d+.4)))
-  var limit=lerpf(17.,5.8,clampf(bend*1.3,0,1))
+  var limit=lerpf(16.,5.4,clampf(bend*1.3,0,1))
   if not departing and d>length-3.6:limit=min(limit,7.9)
-  speeds.append(min(limit,sqrt(speeds[i-1]*speeds[i-1]+2.*64.*step)))
+  speeds.append(min(limit,sqrt(speeds[i-1]*speeds[i-1]+2.*45.*step)))
  if not departing:speeds[count]=0.
  for i in range(count-1,-1,-1):
   speeds[i]=min(speeds[i],sqrt(speeds[i+1]*speeds[i+1]+2.*42.*step))

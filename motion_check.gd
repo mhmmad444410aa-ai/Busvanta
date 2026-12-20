@@ -10,13 +10,15 @@ func check(c,end,out):
  tests+=1
 func _init():
  for side in [-1,1]:
-  for target in [-3.55,0,3.55]:
+  for target in [-3.98,0,3.98]:
    var end=Vector3(target,0,D.DOCK)
    check(D.departure(end,side),Vector3(11*side,0,D.LANE),true)
    for row in 4:
     for count in range(1,5):
      for i in count:
-      var x=(i-(count-1)*.5)*min(4.25,10.5/count)
-      check(D.route(Vector3(x,0,-1.57+row*2.15),side,target),end,false)
+      var start=D.stall(row,count,i)
+      var path=D.route(start,side,target,row)
+      assert(abs(angle_difference(D.heading(path,0),D.angle(row,side)))<.08)
+      check(path,end,false)
  print("Endpoint, heading and time checks passed ",tests)
  quit()

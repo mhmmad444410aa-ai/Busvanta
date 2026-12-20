@@ -111,7 +111,7 @@ func house(p,x,z,k,h):
 var landmark
 func place_landmark(number):
  if is_instance_valid(landmark):landmark.free()
- landmark=group(self,0,.52,9)
+ landmark=group(self,0,.52,16.22)
  var n=landmark
  var k=(number-1)%10
  for drop in fountain_jets:drop.visible=k==0

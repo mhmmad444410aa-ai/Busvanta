@@ -13,6 +13,7 @@ func seats_for(id):return seats[id]
 func legal(s,i):
  if s.mask & (1<<i):return false
  if mode==2 and rows[i]==s.turn%4:return false
+ if rows[i]==3:return s.bays.has(-1)
  for j in range(offsets[rows[i]],offsets[rows[i]]+sizes[rows[i]]):
   if (j-i)*dirs[i]>0 and not s.mask & (1<<j):return false
  return s.bays.has(-1)

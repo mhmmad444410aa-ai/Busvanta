@@ -14,25 +14,38 @@ func _ready():
  add_child(cam)
  cam.projection=Camera3D.PROJECTION_ORTHOGONAL
  cam.keep_aspect=Camera3D.KEEP_WIDTH
- cam.size=14.65
+ cam.size=16.45*maxf(1.,get_viewport().get_visible_rect().size.x/540.)
  cam.position=Vector3(0,24,14)
- cam.rotation_degrees=Vector3(-54,5,0)
- cam.position=cam.transform.basis.z*28+Vector3.UP*.58
+ cam.rotation_degrees=Vector3(-59,0,0)
+ cam.position=cam.transform.basis.z*28+Vector3(0,.56,1.71)
  var env=Environment.new()
  env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
  env.ambient_light_color=Color("e2eeff")
- env.ambient_light_energy=.29
+ env.ambient_light_energy=.36
  cam.environment=env
  var sun=DirectionalLight3D.new()
  add_child(sun)
  sun.rotation_degrees=Vector3(-52,-32,0)
- sun.light_energy=.46
+ sun.light_energy=.421
+ sun.light_color=Color("fff2de")
  sun.shadow_enabled=true
- sun.shadow_blur=1.4
+ sun.shadow_blur=1.75
+ sun.shadow_opacity=.62
  sun.directional_shadow_max_distance=55
  town()
  promenade()
  terminal_detail()
+ for prop in get_children():
+  if prop is Node3D and prop!=cam and prop.position.z>=6.69 and abs(prop.position.x)<8.01:
+   prop.position.z+=7.22
+ var lanes=group(self,0,0,0)
+ for d in [-1,1]:
+  for j in 6:
+   for k in [-1,1]:piece(lanes,"90acbf",d*(.82+j*.99),.033,11.92+k*.124,.39,.021,.068).rotation.y=k*d*.71
+  for j in 17:piece(lanes,"f4cc76",d*7.73,.029,-5+j*1.07,.068,.017,.78)
+  for j in 6:piece(lanes,"9aabbf",d*(.41+j*.93),.023,-3.30,.46,.025,.055)
+  for j in 6:piece(lanes,"fff0b9",d*6.41,.026,12.68+j*.182,1.75,.022,.092)
+ pack_model(lanes,"arrows")
  hero=coast()
  add_child(hud)
  hud.size=Vector2(540,960)
@@ -196,6 +209,7 @@ func clear_ui():
   hud.remove_child(child)
   child.queue_free()
 func configure():
+ if screen=="" and mode<3:cam.size=16.45*maxf(1.,get_viewport().get_visible_rect().size.x/540.)
  hud.position=(get_viewport().get_visible_rect().size-Vector2(540,960))*.5
 func gamekey():
  return daily if daily!="" else str(mode,"-",level)
@@ -203,8 +217,8 @@ func start():
  hero.hide()
  set_district(mode if mode<3 else 0)
  screen=""
- cam.size=14.65
- cam.rotation_degrees=Vector3(-54,5,0)
+ cam.size=16.45*maxf(1.,get_viewport().get_visible_rect().size.x/540.)
+ cam.rotation_degrees=Vector3(-59,0,0)
  cam.position=base_camera
  history.clear()
  used=false
@@ -234,42 +248,52 @@ func reset_models():
  for i in 12:
   var row=puzzle.rows[i]
   var count=puzzle.sizes[row]
-  var x=(i-puzzle.offsets[row]-(count-1)*.5)*min(4.25,10.5/count)
-  var n=coach(self,x,-1.57+row*2.15,board[i],dirs[i])
-  if count==4:n.scale.x*=.78
+  var slot=Drive.stall(row,count,i-puzzle.offsets[row])
+  var n=coach(self,slot.x,slot.z,board[i],dirs[i],true)
+  n.rotation.y=Drive.angle(row,dirs[i])
+  if row==3:
+   var turn=group(self,slot.x,.039,10.996)
+   for d in [-1,1]:
+    piece(turn,"ffcf62",dirs[i]*.23,0,d*.102,.326,.026,.089).rotation.y=dirs[i]*d*.74
+   piece(turn,"ffcf62",0,0,0,.51,.027,.09)
+   n.set_meta("turn",turn)
+   turn.reparent(n,true)
+   turn.visible=(state.mask & (1<<i))==0
+  if count==4 and row!=3:n.scale.x*=.755
   var seats=puzzle.seats_for(board[i])
   if level>=5:
    for j in seats:
-    piece(n,"fff8d7",-.736+(j-(seats-1)*.5)*.215,1.485,.285,.147,.051,.147,-1)
+    piece(n,"fff8d7",-.736+(j-(seats-1)*.5)*.215,1.485+(.34 if board[i]%3==2 else 0.),.285,.147,.051,.147,-1)
   pack_model(n,str("bus",board[i],trim,":",seats if level>=5 else 0))
   fleet.append(n)
   if state.mask & (1<<i):
    if state.bays.has(i):
-    n.position=Vector3((state.bays.find(i)-1)*3.55,0,-5.5)
+    n.position=Vector3((state.bays.find(i)-1)*3.98,0,-5.5)
     n.get_meta("brakes").show()
     n.rotation.y=PI if dirs[i]==1 else 0
    else:n.hide()
  for i in state.left:
-  for j in puzzle.seats_for(queue[i]):line.append(person(self,-5.9+line.size()*.51,-7.32,queue[i]))
+  for j in puzzle.seats_for(queue[i]):line.append(person(self,-6.42+line.size()*.56,-7.51,queue[i]))
+ for rider in line:rider.scale*=1.14
  signals()
 var gates=[]
 func refresh_gates():
  for g in gates:g.queue_free()
  gates.clear()
  if mode!=1:return
- var x=-5.9
+ var x=-6.42
  for i in state.left.slice(0,2):
-  var length=puzzle.seats_for(queue[i])*.51
-  var g=group(self,x+length*.5-.255,.245,-7.32)
+  var length=puzzle.seats_for(queue[i])*.56
+  var g=group(self,x+length*.5-.28,.245,-7.51)
   gates.append(g)
   piece(g,"21315c",0,0,0,length-.018,.052,.79,.024)
   piece(g,paints[queue[i]],0,.032,.32,length-.057,.048,.14,.023)
   for d in [-1,1]:piece(g,"ffdb7e",d*(length*.5-.038),.052,0,.037,.053,.76)
-  piece(g,"1e2548",0,1.13,-.37,length-.035,.35,.28,.066)
-  piece(g,paints[queue[i]],0,1.16,-.35,length-.095,.34,.28,.059)
+  piece(g,"1e2548",0,1.37,-.37,length-.035,.35,.28,.066)
+  piece(g,paints[queue[i]],0,1.4,-.35,length-.095,.34,.28,.059)
   for d in [-1,1]:piece(g,"193556",d*(length*.5-.06),.58,-.44,.045,1.16,.06)
   for j in puzzle.seats_for(queue[i]):
-   piece(g,"fff4bb",.245+.51*j-length*.5,1.32,-.287,.172,.106,.157,-1)
+   piece(g,"fff4bb",.28+.56*j-length*.5,1.56,-.287,.172,.106,.157,-1)
   x+=length
 var lamps=[]
 func signals():
@@ -279,19 +303,27 @@ func signals():
  for row in 4:
   var count=puzzle.sizes[row]
   for j in count:
-   var x=(j-(count-1)*.5)*min(4.25,10.5/count)
-   for side in [-1,1]:
-    var edge=x+side*min(1.58,4.8/count)
-    var z=-2.68+row*2.15
-    lamps.append(piece(self,"a0b7c8",edge-side*.2,.021,z,.45,.02,.055))
-    lamps.append(piece(self,"a0b7c8",edge,.021,z+.12,.055,.02,.26))
+   var pt=Drive.stall(row,count,j)
+   var bay=group(self,pt.x,.027,pt.z)
+   lamps.append(bay)
+   bay.rotation.y=Drive.angle(row,1)
+   var half=1.19 if count==4 and row!=3 else 1.63
+   for d in [-1,1]:
+    for e in [-1,1]:
+     piece(bay,"bdd6df",d*(half-.22),0,e*.946,.49,.024,.052)
+     piece(bay,"bdd6df",d*half,0,e*.797,.052,.024,.33)
+   pack_model(bay,"lines"+str(half))
  if mode==2:
+  var row=state.turn%4
   for d in [-1,1]:
-   var z=-1.57+(state.turn%4)*2.15
-   lamps.append(piece(self,ink,d*5.45,.65,z,.18,1.26,.18,.08))
-   lamps.append(piece(self,ink,d*5.45,1.21,z,.54,.64,.42,.15))
-   lamps.append(piece(self,"ff3030",d*5.45,1.32,z+.22,.34,.33,.19,-1))
-   lamps.append(piece(self,"ff293c",d*5.28,.13,z,.18,.27,1.94,.08))
+   var z=Drive.DEPTH[row]
+   var light=group(self,d*5.34,.06,z)
+   lamps.append(light)
+   piece(light,ink,0,.65,0,.18,1.26,.18,.08)
+   piece(light,ink,0,1.21,0,.54,.64,.42,.15)
+   piece(light,"ff3030",0,1.32,.22,.34,.33,.19,-1)
+   if row!=3:piece(light,"ff293c",0,.07,0,.18,.27,1.94,.08)
+  if row==3:lamps.append(piece(self,"ff293c",0,.08,10.96,10.6,.12,.12))
 func _unhandled_input(e):
  if screen=="side" and not busy and e is InputEventMouseButton and e.pressed:
   pick_side(e.position)
@@ -307,7 +339,7 @@ func _unhandled_input(e):
  for i in fleet.size():
   if state.mask & (1<<i):continue
   var pt=cam.unproject_position(fleet[i].position+Vector3.UP*.85)
-  var d=(pt-e.position).rotated(-.11)
+  var d=(pt-e.position).rotated(fleet[i].rotation.y)
   if abs(d.x)<min(51,48*fleet[i].scale.x) and abs(d.y)<30:
    selected=i
    highlight(i)
@@ -318,7 +350,7 @@ func highlight(i):
  for dot in guide:dot.queue_free()
  guide.clear()
  if i>=0 and puzzle.legal(state,i):
-  var path=preload("res://drive.gd").route(fleet[i].position,dirs[i],(state.bays.find(-1)-1)*3.55)
+  var path=preload("res://drive.gd").route(fleet[i].position,dirs[i],(state.bays.find(-1)-1)*3.98,puzzle.rows[i])
   for k in range(3,int(path.get_baked_length()*2)):
    var point=path.sample_baked(k*.5)
    guide.append(piece(self,"ffda55",point.x,.135,point.z,.15,.07,.15,-1))
@@ -333,7 +365,7 @@ func attempt(i):
   busy=true
   var n=fleet[i]
   var at=n.position
-  await travel(n,at+Vector3.RIGHT*dirs[i]*.16,.08)
+  await travel(n,at+n.transform.basis.x*.1,.08)
   await travel(n,at,.11)
   busy=false
   return
@@ -354,9 +386,10 @@ func move(i):
  var slot=state.bays.find(-1)
  var n=fleet[i]
  var side=dirs[i]
- var target=(slot-1)*3.55
+ var target=(slot-1)*3.98
  tone(250)
- var route=preload("res://drive.gd").route(n.position,side,target)
+ if n.has_meta("turn"):n.get_meta("turn").hide()
+ var route=preload("res://drive.gd").route(n.position,side,target,puzzle.rows[i])
  await Drive.roll(n,route,false,fast)
  for event in next.events:
   var idx=0
@@ -380,7 +413,7 @@ func move(i):
    riders.append(line.pop_at(idx))
   if fast:
    for rider in riders:rider.queue_free()
-   for k in line.size():line[k].position.x=-5.9+k*.51
+   for k in line.size():line[k].position.x=-6.42+k*.56
   else:
    for k in riders.size():
     if k>0:await get_tree().create_timer(.205).timeout
@@ -388,7 +421,7 @@ func move(i):
     else:board_rider(riders[k],door,k)
    for k in line.size():
     var p=line[k]
-    var end=Vector3(-5.9+k*.51,.23,-7.32)
+    var end=Vector3(-6.42+k*.56,.23,-7.51)
     if abs(p.position.x-end.x)>.02:
      var step=Drive.walk(p,end,.25)
      step.tween_property(p,"rotation:y",0.,.085)
@@ -506,17 +539,18 @@ func ui():
  tile(hud,397,37,130,43,"221d43ed",21)
  glyph(hud,11,384,27,57)
  words(hud,str(profile.coins),437,36,83,43,21,"ffdc6a")
- message=words(hud,trn([1,8,9][mode]),25,130,490,55,21,"fff8e5",6)
+ message=words(hud,trn([1,8,9][mode]),25,129,490,49,21,"fff8e5",6)
  if level>=2 and not profile.wins.has(gamekey()):
   tile(hud,120,92,300,39,"27204cee",18)
   words(hud,trn(52)+"  ×"+str(state.get("streak",0))+"    +"+str(combo_bonus(state)),126,92,288,37,17,"ffdf76")
- fade(736,224)
- var u=tool(91,799,trn(3),1,undo,"1748b4","128bd9")
+ var gap=clampf(hud.position.y*.62,0.,100.)
+ fade(786+gap,174)
+ var u=tool(91,819+gap,trn(3),1,undo,"1748b4","128bd9")
  if history.is_empty():
   u.disabled=true
   u.modulate=Color(.76,.8,.87,.79)
- tool(270,799,trn(4),2,hint,"187857","0db18f")
- tool(449,799,trn(5),3,start,"984525","ff9148")
+ tool(270,819+gap,trn(4),2,hint,"187857","0db18f")
+ tool(449,819+gap,trn(5),3,start,"984525","ff9148")
 func sheet(title,id,h):
  screen="panel"
  selected=-1
@@ -923,7 +957,7 @@ func station():
  screen="station"
  cam.size=15.5
  cam.rotation_degrees=Vector3(-42,3,0)
- cam.position=cam.transform.basis.z*24+Vector3(0,0,8)
+ cam.position=cam.transform.basis.z*24+Vector3(0,0,15.22)
  button(trn(16)+"  "+str(profile.build)+"/40",75,72,390)
  badge(button("   "+str(profile.coins),187,152,166),"coin",26)
  var cost=150+profile.build*10
@@ -941,7 +975,7 @@ func construct(cost):
 func add_build(i,animate):
  var side=1 if i%2 else -1
  var x=side*(2.5+(i/2%5)*1.07)
- var n=group(self,x,.23,6.99 if i<20 else 10.95)
+ var n=group(self,x,.23,14.21 if i<20 else 18.17)
  var c=paints[i%5]
  match i/10:
   0:
@@ -1162,6 +1196,15 @@ func inspect_build(args):
  mode=2
  level=1
  start()
+ if args.has("yard"):
+  for m in 3:
+   mode=m
+   level=[1,7,1][m]
+   start()
+   for k in 4:await RenderingServer.frame_post_draw
+   get_viewport().get_texture().get_image().save_png("/tmp/yard"+str(m)+".png")
+  get_tree().quit()
+  return
  if args.has("gates"):
   mode=1
   level=7
@@ -1171,6 +1214,17 @@ func inspect_build(args):
    if name=="victory":panel(11,[[12,advance],[7,home]],"★★★   +120")
    for k in 5:await RenderingServer.frame_post_draw
    get_viewport().get_texture().get_image().save_png("/tmp/"+name+".png")
+  get_tree().quit()
+  return
+ if args.has("demo"):
+  mode=0
+  start()
+  for j in 2:
+   var i=solution.front()
+   highlight(i)
+   await get_tree().create_timer(.5).timeout
+   await attempt(i)
+  await get_tree().create_timer(.4).timeout
   get_tree().quit()
   return
  if args.has("clip"):

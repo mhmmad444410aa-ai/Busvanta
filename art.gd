@@ -67,15 +67,24 @@ func piece(p,col,x,y,z,w,h,l,r=0.0):
 
 var glass=ShaderMaterial.new()
 var trees=[]
-func coach(p,x,z,id,dir):
+func coach(p,x,z,id,dir,yard=false):
  var n=group(p,x,0,z)
  n.rotation.y=PI if dir<0 else 0
  var col=paints[id]
  shade(n,0,.078,0,3.91,2.12)
  var wheels=[]
  var variant=id%3
- if variant==1:n.scale=Vector3(.86,.92,1.06)
- if variant==2:n.scale=Vector3(1.05,1.13,1.04)
+ var upper=.34 if yard and variant==2 else 0.
+ if upper:
+  piece(n,"142e49",0,1.45,0,2.65,.376,1.19,.128)
+  piece(n,col,0,1.63,0,2.68,.18,1.23,.086)
+  for d in [-1,1]:
+   for k in 5:piece(n,"5284a6",-.992+k*.49,1.454,.597*d,.418,.198,.02,.008)
+   piece(n,"ffefb1",0,1.322,.618*d,2.42,.072,.023)
+  piece(n,"295375",1.314,1.46,0,.044,.23,.95,.022)
+  piece(n,"ffcf58",1.341,1.48,0,.021,.088,.42)
+ if variant==1:n.scale=Vector3(.79,.91,1.02)
+ if variant==2:n.scale=Vector3(1.05,1.05 if yard else 1.13,1.04)
  piece(n,ink,0,.24,0,2.58,.35,1.12,.16)
  piece(n,col,0,.53,0,2.78,.66,1.22,.19)
  piece(n,"132740",0,.8,0,2.69,.23,1.16,.09)
@@ -110,6 +119,9 @@ func coach(p,x,z,id,dir):
   piece(n,"294363",1.465,.53,0,.085,.24,.65,.04)
   for d in [-1,1]:piece(n,"ffdf84",1.47,.58,d*.417,.061,.165,.21,.029)
  elif variant==2:
+  for side in [-1,1]:
+   piece(n,"223753",-.14,.51,.621*side,2.11,.25,.048,.021)
+   for j in 5:piece(n,"5091ac",-1+j*.43,.539,.648*side,.376,.15,.021)
   for d in [-1,1]:
    piece(n,"244262",-.31,.45,.61*d,1.12,.235,.034,.016)
    for j in 3:piece(n,"487999",-.69+j*.38,.45,.63*d,.316,.155,.012)
@@ -136,15 +148,23 @@ func coach(p,x,z,id,dir):
    pack_model(wheel,"rim"+str(side))
    piece(n,white if end>0 else "fe4141",1.376*end,.5,side*.38,.06,.14,.24,.03)
   piece(n,ink,1.12,.96,.698*side,.17,.21,.14,.06)
-  piece(n,white,.65,1.395,side*.17,.6,.045,.15).rotation.y=side*.72
- piece(n,white,.19,1.395,0,.88,.045,.15)
- piece(n,Color(col).darkened(.23).to_html(false),-.74,1.389,0,.87,.057,.76,.027)
- piece(n,Color(col).lightened(.27).to_html(false),-.74,1.426,0,.82,.059,.7,.027)
+  piece(n,white,.65,1.395+upper,side*.17,.6,.045,.15).rotation.y=side*.72
+ piece(n,white,.19,1.395+upper,0,.88,.045,.15)
+ piece(n,Color(col).darkened(.23).to_html(false),-.74,1.389+upper,0,.87,.057,.76,.027)
+ piece(n,Color(col).lightened(.27).to_html(false),-.74,1.426+upper,0,.82,.059,.7,.027)
  for t in [-1,1]:
-  piece(n,Color(col).lightened(.28).to_html(false),.14,1.364,.481*t,1.78,.048,.044,.019)
-  piece(n,"ffdd82",1.23,1.297,t*.45,.14,.08,.12,.03)
+  piece(n,Color(col).lightened(.28).to_html(false),.14,1.364+upper,.481*t,1.78,.048,.044,.019)
+  piece(n,"ffdd82",1.23,1.297+upper,t*.45,.14,.08,.12,.03)
  for i in id+1:
-  piece(n,ink,-1.025+i*(.55/maxi(1,id)),1.467,0,.082,.035,.46)
+  piece(n,ink,-1.025+i*(.55/maxi(1,id)),1.467+upper,0,.082,.035,.46)
+ if variant==1:
+  piece(n,"193556",1.24,1.344,0,.18,.064,.84,.031)
+  if yard:
+   for d in [-1,1]:
+    piece(n,"f1f3d3",1.476,.573,d*.41,.051,.127,.168,.023)
+    piece(n,"233452",-.67,1.405,.514*d,1.01,.063,.06,.023)
+ elif variant==2:
+  for d in [-1,1]:piece(n,"ffeb94",0,1.39+upper,d*.536,2.34,.046,.047)
  n.set_meta("wheels",wheels)
  return n
 
@@ -175,6 +195,8 @@ func person(p,x,z,id):
  piece(n,"263852",0,.344,-.147,.29,.284,.14,.061)
  piece(n,"ffb438",0,.329,-.214,.184,.036,.03)
  piece(n,"fff6db",0,.387,.142,.055,.088,.021)
+ piece(n,"182f4c",0,.423,.134,.197,.053,.042,-1)
+ for d in [-1,1]:piece(n,"f5b383",d*.185,.55,.031,.078,.105,.092,-1)
  piece(n,paints[id],0,.32,0,.35,.39,.29,-1)
  piece(n,"eea073",0,.59,0,.4,.41,.4,-1)
  piece(n,paints[id],0,.7,0,.46,.32,.47,-1)
@@ -197,26 +219,26 @@ func tree(x,z,k):
 
 var fountain_jets=[]
 func town():
- piece(self,"62b596",0,-.21,0,40,.4,45)
+ piece(self,"62b596",0,-.21,0,40,.4,65)
  var drains=group(self,0,0,0)
  for side in [-1,1]:
-  for j in 12:
+  for j in 18:
    var z=-6+j*1.11
    piece(drains,"f1b043",7.76*side,.023,z,.082,.026,1.09)
    piece(drains,"354355",7.59*side,.025,z,.156,.03,.46)
    for k in 4:piece(drains,"788694",7.59*side,.044,z+.105*k-.16,.13,.015,.031)
  pack_model(drains,"drains")
- piece(self,"485777",0,-.051,1,16.3,.1,16)
- piece(self,"586988",0,-.02,1.47,10.62,.06,8.97)
+ piece(self,"485777",0,-.051,4,16.3,.1,23)
+ piece(self,"586988",0,-.02,4.18,10.62,.06,13.74,.025)
  for i in 3:
-  var x=(i-1)*3.55
+  var x=(i-1)*3.98
   piece(self,"8aa6bc",x,.017,-5.5,3.34,.04,1.86,.018)
   piece(self,"334764",x,.044,-5.5,3.19,.02,1.71)
   for d in [-1,1]:
    piece(self,"ffb23b",x+1.57*d,.06,-5.5,.09,.02,1.2)
  for side in [-1,1]:
   piece(self,"b2c4cd",side*10,.05,0,4,.29,32)
-  for i in 8:
+  for i in 11:
    var z=i*2.37-8
    piece(self,"aac0cb",side*7.97,.08,z,.25,.24,2.31)
    piece(self,"328e73",side*8.72,.33,z,1.31,.51,2.25,.22)
@@ -229,6 +251,21 @@ func town():
    for j in 4:piece(self,"afc5ce",i-7.5,.18,z-1.75+j,.98,.04,.97)
  for i in 30:
   piece(self,"ffc052" if i%2==0 else ink,i*.52-7.54,.14,-6.77,.5,.23,.21)
+ var platform=group(self,0,0,0)
+ for d in [-1,1]:
+  for j in 5:
+   piece(platform,"fceaca",d*6.33,.035,-6.49+j*.241,1.52,.027,.115)
+  for j in 4:
+   piece(platform,"155275",d*(5.1+j*.49),.48,-8.35,.13,.83,.13)
+   piece(platform,"ffae31",d*(5.1+j*.49),.9,-8.35,.15,.17,.15)
+ for i in 43:piece(platform,"ffd061",-6.93+i*.33,.224,-6.98,.267,.043,.125)
+ for x in [-3.98,0,3.98]:
+  piece(platform,"142d45",x,1.54,-8.91,2.87,2.39,.21)
+  for d in [-1,1]:
+   piece(platform,"419fb8",x+d*.586,1.31,-8.785,1.074,1.944,.069)
+   piece(platform,"ffd771",x+d*.13,1.16,-8.694,.06,.5,.062)
+  piece(platform,"fada7e",x,2.38,-8.69,2.41,.123,.14)
+ pack_model(platform,"concourse")
  for i in 7:
   var x=i*2.4-7.2
   piece(self,"235170",x,1.32,-10.27,2.43,2.61,2)
@@ -454,11 +491,11 @@ func pack_model(root,key):
 var city_lights
 func terminal_detail():
  city_lights=group(self,0,0,0)
- for x in [-3.55,0,3.55]:
+ for x in [-3.98,0,3.98]:
   var panel=group(self,x,.085,-5.5)
   var label=Label3D.new()
   panel.add_child(label)
-  label.text=["01","02","03"][int(round(x/3.55))+1]
+  label.text=["01","02","03"][int(round(x/3.98))+1]
   label.font_size=92
   label.pixel_size=.011
   label.rotation.x=-PI/2
@@ -470,7 +507,7 @@ func terminal_detail():
     piece(panel,"4ce6cd",side*1.54,0,end*.62,.08,.036,.37)
    for i in 3:piece(panel,"56768b",side*(.86+i*.144),0,0,.065,.036,.55).rotation.y=-.42
  for side in [-1,1]:
-  for j in 4:
+  for j in 6:
    for d in [-1,1]:
     piece(self,"91afc3",side*6.46+d*.195,.015,-1.77+j*2.23,.51,.025,.093).rotation.y=-d*.75
   for k in 5:

@@ -23,3 +23,8 @@
 - GDScript can report a runtime error and still exit successfully. A numeric title comparison failed for language names. Guard it by type and reject logged errors from the menu suite even on zero exit.
 - The packed body material discarded transparent glass and lamp emission. Keep these parts outside the static shell and include seat count in the geometry cache key.
 - Combine drain geometry into a single mesh. Review the fixed-step recording separately from physical device benchmarks.
+
+## 0.6.0
+- The old fixed camera put the rear row behind tool buttons on wider viewports. Scale the horizontal span with the expanded canvas width and keep the real tap regression.
+- Close bay spacing caused a rear corner to cross the neighbouring bus envelope. Increase bay pitch to 3.98, move the approach lane to -3.30, and test oriented rectangles through entry and departure at 0.08 world unit intervals. Sampling covers bus footprints, not roadside scenery.
+- Move construction pads and the station camera with the extended promenade. Keep the rear escape lane free even at full station progression.
