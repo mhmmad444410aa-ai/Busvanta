@@ -185,6 +185,7 @@ var selected=-1
 var languages=["English","العربية","Português","Русский","Türkçe","简体中文"]
 func _process(delta):
  clock+=delta
+ if screen=="side" and not busy:float_decks(clock)
  for tree_node in trees:
   tree_node.rotation.z=.026*sin(clock*1.85+tree_node.position.x*.36+tree_node.position.z*.27)
  if screen=="map" or screen=="routes":
@@ -209,6 +210,7 @@ func clear_ui():
   hud.remove_child(child)
   child.queue_free()
 func configure():
+ if screen=="side":cam.size=16.6*maxf(1.,get_viewport().get_visible_rect().size.x/540.)
  if screen=="" and mode<3:cam.size=16.45*maxf(1.,get_viewport().get_visible_rect().size.x/540.)
  hud.position=(get_viewport().get_visible_rect().size-Vector2(540,960))*.5
 func gamekey():
@@ -324,9 +326,18 @@ func signals():
    piece(light,"ff3030",0,1.32,.22,.34,.33,.19,-1)
    if row!=3:piece(light,"ff293c",0,.07,0,.18,.27,1.94,.08)
   if row==3:lamps.append(piece(self,"ff293c",0,.08,10.96,10.6,.12,.12))
+var drag_lane=-1
 func _unhandled_input(e):
- if screen=="side" and not busy and e is InputEventMouseButton and e.pressed:
-  pick_side(e.position)
+ if screen=="side" and not busy and e is InputEventMouseButton and e.button_index==1:
+  var lane=pad_at(e.position)
+  if e.pressed:
+   drag_lane=lane if first==-1 and not memory else -1
+   if lane>=0:
+    if memory:reveal(lane)
+    else:transfer(lane)
+  else:
+   if not memory and drag_lane>=0 and first==drag_lane and lane>=0 and lane!=first:transfer(lane)
+   drag_lane=-1
   return
  if busy or screen!="" or not e is InputEventMouseButton or e.button_index!=1:return
  if not e.pressed:
@@ -539,7 +550,8 @@ func ui():
  tile(hud,397,37,130,43,"221d43ed",21)
  glyph(hud,11,384,27,57)
  words(hud,str(profile.coins),437,36,83,43,21,"ffdc6a")
- message=words(hud,trn([1,8,9][mode]),25,129,490,49,21,"fff8e5",6)
+ tile(hud,39,134,462,45,"101e3bd9",21)
+ message=words(hud,trn([1,8,9][mode]),48,131,444,48,19,"fff8e5",2)
  if level>=2 and not profile.wins.has(gamekey()):
   tile(hud,120,92,300,39,"27204cee",18)
   words(hud,trn(52)+"  ×"+str(state.get("streak",0))+"    +"+str(combo_bonus(state)),126,92,288,37,17,"ffdf76")
@@ -1056,12 +1068,27 @@ func test():
   mode=m
   level=1
   start()
+  for k in pads.size():assert(pad_at(cam.unproject_position(pads[k].global_position+Vector3.UP))==k)
   if memory:
+   var other=1
+   while rules.cards[other]==rules.cards[0]:other+=1
+   await reveal(0)
+   await reveal(0)
+   assert(turns==0 and first==0)
+   await reveal(other)
+   assert(turns==1 and pairs.is_empty() and covers[0].visible and not prizes[0].visible)
    for c in 8:
     await reveal(rules.cards.find(c))
     await reveal(rules.cards.rfind(c))
    assert(pairs.size()==16)
   else:
+   var initial_lanes=rules.lanes.duplicate(true)
+   var one=rules.path.front()
+   await transfer(one[0])
+   assert(not targets.is_empty())
+   await transfer(one[1])
+   side_undo()
+   assert(rules.lanes==initial_lanes and moves.is_empty())
    for step in rules.path:
     await transfer(step[0])
     await transfer(step[1])
@@ -1095,60 +1122,86 @@ func fade(y,depth):
  layer.size=Vector2(1540,depth)
  tile(hud,-500,y+depth,1540,800,"081a34f8",0)
 func side_start():
+ drag_lane=-1
  begin_side(level,mode)
- cam.size=16
- cam.rotation_degrees=Vector3(-59 if memory else -55,3,0)
+ cam.size=16.6*maxf(1.,get_viewport().get_visible_rect().size.x/540.)
+ cam.rotation_degrees=Vector3(-61 if memory else -56,0,0)
  cam.position=cam.transform.basis.z*26+Vector3(110,.52,0)
  side_ui()
 func side_ui():
  screen="side"
  clear_ui()
  top_pause()
- flat(trn(45 if memory else 44),73,20,395,61,28,"ffdc79",7)
- flat(trn(0)+" "+str(level),115,79,310,46,22,"fff2cc",5)
- flat(trn(47 if memory else (48 if first!=-1 else 46)),7,128,526,48,19,"ffffff",5)
- var count=str(pairs.size()/2)+" / 8" if memory else str(rules.complete())+" / 4"
- flat(count,158,829,224,72,31,"ffdf7b",6)
- tool(420,814,trn(5),3,start,"964324","f99348")
+ tile(hud,99,18,342,83,"142340ed",26)
+ words(hud,trn(45 if memory else 44),108,18,325,47,24,"ffd572",4)
+ words(hud,trn(0)+" "+str(level),111,57,318,39,19,"fff0da")
+ tile(hud,40,112,460,53,"11203ee8",22)
+ words(hud,trn(47 if memory else (48 if first!=-1 else 46)),47,112,446,52,19,"fff6d9")
+ var total=8 if memory else 4
+ var passed=pairs.size()/2 if memory else rules.complete()
+ var y=816+clampf(hud.position.y*.64,0.,100.)
+ fade(y-39,205)
+ tile(hud,172,y+9,196,85,"142442ed",28)
+ words(hud,str(passed)+" / "+str(total),172,y+9,196,54,29,"ffdf7b")
+ for j in total:
+  tile(hud,190+j*160./total,y+65,160./total-4,10,"42edb2" if j<passed else "496386",5)
+ tool(449,y,trn(5),3,start,"964324","f99348")
  if not memory:
-  var undo_button=tool(113,814,trn(3),1,side_undo,"1748b4","128bd9")
+  var undo_button=tool(91,y,trn(3),1,side_undo,"1748b4","128bd9")
   if moves.is_empty():
    undo_button.disabled=true
    undo_button.modulate.a=.5
-
  else:
-  flat(str(turns),58,834,114,69,30,"aaeeda",6)
-  flat(trn(51),14,890,202,45,17,"aaeeda",5)
+  tile(hud,24,y+8,130,85,"142442ed",27)
+  words(hud,str(turns),24,y+7,130,49,28,"70ffe0")
+  words(hud,trn(51),27,y+49,124,38,17,"fff3d9")
 func side_undo():
  if moves.is_empty():return
  first=-1
  rules.lanes=moves.pop_back()
  platforms()
  side_ui()
-func pick_side(point):
+func pad_at(point):
  for i in pads.size():
   var pt=cam.unproject_position(pads[i].global_position+Vector3.UP)
-  if abs(point.x-pt.x)<(58 if memory else 73) and abs(point.y-pt.y)<(56 if memory else 111):
-   if memory:await reveal(i)
-   else:await transfer(i)
-   return
+  if abs(point.x-pt.x)<(59 if memory else 77) and abs(point.y-pt.y)<(61 if memory else 120):
+   return i
+ return -1
 func reveal(i):
  if busy or pairs.has(i) or first==i:return
  busy=true
  tone(410)
- if not fast:await create_tween().tween_property(covers[i],"scale:z",.01,.18).finished
+ var vehicle=prizes[i]
+ vehicle.show()
+ if not fast:
+  vehicle.scale*=.74
+  var opening=create_tween().set_parallel()
+  opening.tween_property(covers[i],"scale:z",.008,.26).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+  opening.tween_property(vehicle,"scale",vehicle.scale/.74,.23).set_delay(.105).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+  await opening.finished
  covers[i].hide()
  if first==-1:first=i
  else:
   turns+=1
   if rules.cards[i]==rules.cards[first]:
    pairs.append_array([first,i])
+   for k in [i,first]:
+    badges[k].show()
+    if not fast:
+     var spring=create_tween()
+     spring.tween_property(prizes[k],"position:y",.88,.119).set_trans(Tween.TRANS_SINE)
+     spring.tween_property(prizes[k],"position:y",.4,.19).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
    tone(916)
+   if not fast:await get_tree().create_timer(.32).timeout
   else:
    if not fast:await get_tree().create_timer(.77).timeout
+   var closing=create_tween().set_parallel() if not fast else null
    for j in [i,first]:
     covers[j].show()
-    covers[j].scale.z=1
+    if fast:covers[j].scale.z=1
+    else:closing.tween_property(covers[j],"scale:z",1.,.24).set_trans(Tween.TRANS_SINE)
+   if closing:await closing.finished
+   for j in [i,first]:prizes[j].hide()
    tone(170)
   first=-1
  busy=false
@@ -1168,9 +1221,27 @@ func transfer(i):
   moves.append(rules.lanes.duplicate(true))
   var p=figures[first].back()
   var j=rules.lanes[i].size()
-  var end=pads[i].position-pads[first].position+Vector3((j%2*2-1)*.49,.66,-.43+j*1.03)
-  await travel(p,(p.position+end)*.5+Vector3.UP*2.35,.19)
-  await travel(p,end,.2)
+  if not fast:
+   var end=pads[i].to_global(Vector3((j%2*2-1)*.49,.68,-.43+j*1.03))
+   var from=p.global_position
+   var lift=group(scene,0,0,0)
+   lift.global_position=from
+   p.reparent(lift,true)
+   piece(lift,"124a67",0,-.01,0,1.23,.116,1.1,.055)
+   piece(lift,"ffbf32",0,.044,0,1.12,.058,1.01,.025)
+   for d in [-1,1]:
+    piece(lift,"314159",d*.55,1.07,0,.046,2.12,.05)
+    piece(lift,"ffad32",d*.48,2.12,0,.86,.145,.32,.071)
+    piece(lift,"214964",d*.86,2.24,0,.76,.063,.76,-1)
+   piece(lift,"ff8f2f",0,2.129,0,.84,.38,.71,.177)
+   var t=create_tween()
+   t.tween_method(func(u):
+    var ease=u*u*(3.-2.*u)
+    lift.global_position=from.lerp(end,ease)+Vector3.UP*sin(PI*u)*2.41
+    lift.rotation.z=-.093*sin(u*TAU)
+    ,0.,1.,.55+.024*from.distance_to(end))
+   await t.finished
+   lift.queue_free()
   rules.lanes[i].append(rules.lanes[first].pop_back())
   tone(695)
   first=-1
@@ -1196,6 +1267,39 @@ func inspect_build(args):
  mode=2
  level=1
  start()
+ if args.has("testplay"):
+  mode=3
+  start()
+  var step=rules.path.front()
+  await transfer(step[0])
+  await get_tree().create_timer(.28).timeout
+  await transfer(step[1])
+  await get_tree().create_timer(.5).timeout
+  mode=4
+  start()
+  await reveal(0)
+  var other=1
+  while rules.cards[other]==rules.cards[0]:other+=1
+  await reveal(other)
+  await reveal(0)
+  await reveal(rules.cards.rfind(rules.cards[0]))
+  await get_tree().create_timer(.45).timeout
+  get_tree().quit()
+  return
+ if args.has("allseven"):
+  for m in [3,4,0,1,2]:
+   mode=m
+   level=7 if mode==1 else 1
+   start()
+   if m==3:await transfer(rules.path.front()[0])
+   if m==4:
+    await reveal(1)
+    await reveal(rules.cards.rfind(rules.cards[1]) if rules.cards.find(rules.cards[1])==1 else rules.cards.find(rules.cards[1]))
+    await reveal(6 if not pairs.has(6) else 7)
+   for k in 3:await RenderingServer.frame_post_draw
+   get_viewport().get_texture().get_image().save_png("/tmp/mode07-"+str(m)+".png")
+  get_tree().quit()
+  return
  if args.has("yard"):
   for m in 3:
    mode=m

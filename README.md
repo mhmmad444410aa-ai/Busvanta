@@ -33,3 +33,6 @@ Use https://github.com/mhmmad444410aa-ai/Busvanta on branch main for future upda
 The three dispatch modes use horizontal lanes, angled bays and independent rear exits. Rear buses leave towards the bottom of the screen, then follow the small yellow turn marker. The active red row still overrides dispatch in City Traffic. Saved wins and purchases retain their keys. Deterministic puzzle sequences can differ from 0.5.0 because the rear row has new legal moves.
 
 Run Godot with --headless --script clearance.gd to check bus footprints. The editor-only arguments -- inspect yard capture all three layouts. The arguments -- inspect demo play the first two solution moves.
+
+## 0.7.0
+Passenger Sort supports two taps or a drag between ferries. A gold ring marks the rider to move, mint chevrons mark legal destinations, and Undo restores the previous manifest. Bus Pairs uses numbered shutters and green match plates. The numbers identify locations rather than hidden colours. In the editor, use -- inspect allseven to capture all five modes and -- inspect testplay to run the ferry and garage animation sequence.

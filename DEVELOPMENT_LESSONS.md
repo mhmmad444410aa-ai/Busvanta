@@ -28,3 +28,8 @@
 - The old fixed camera put the rear row behind tool buttons on wider viewports. Scale the horizontal span with the expanded canvas width and keep the real tap regression.
 - Close bay spacing caused a rear corner to cross the neighbouring bus envelope. Increase bay pitch to 3.98, move the approach lane to -3.30, and test oriented rectangles through entry and departure at 0.08 world unit intervals. Sampling covers bus footprints, not roadside scenery.
 - Move construction pads and the station camera with the extended promenade. Keep the rear escape lane free even at full station progression.
+
+## 0.7.0
+- The two arcade modes used fixed horizontal camera spans and fixed hit areas. Scale the view with expanded canvas width and test every pad centre after each scene change.
+- Ferry deck geometry now includes occupancy lights. Include occupancy in the mesh cache key. Use separate child nodes for changing legal destinations.
+- The garage shutters used to snap shut after a mismatch. Animate both shutters in parallel and block input until both have closed. Check a repeated tap, a mismatch and every pair.
