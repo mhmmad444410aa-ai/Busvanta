@@ -42,3 +42,13 @@ During an active dispatch, tap another available bus to queue it. Tap it again t
 
 ## 0.9.0
 All five modes use the gold five-point reward shader. The map tracks stars per page. Dispatch yards mix six vehicle bodies independently of paint, including a compact retro shuttle and a panoramic coach. Pair identifiers remain deterministic. Passenger accessories and idle gestures are keyed by style. Use -- inspect reel9 with a clean, isolated editor profile to record a transfer, the last dispatch of the first puzzle, its reward and the next unlocked island.
+
+## Signed Android updates
+
+[Signed APK and matching source for 0.9.0](https://github.com/mhmmad444410aa-ai/Busvanta/releases/tag/v0.9.0)
+
+Develop on main. Keep com.mhmmad.busvanta and increment version/code beyond 9 in export_presets.cfg before distributing an update. Keep a secure offline backup of the original PKCS12 and store its password separately. Keep both outside the project. Supply GODOT_ANDROID_KEYSTORE_RELEASE_PATH and GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD via the build environment, then run:
+
+    bash build.sh /tmp/Busvanta-release.apk release
+
+The release check verifies the signing certificate against 0.9.0. Do not distribute output if any check fails. Test an upgrade over the signed APK on Android and check saved progress before publishing.

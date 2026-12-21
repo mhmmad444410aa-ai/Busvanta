@@ -7,3 +7,7 @@
 *.aab
 .env
 &1
+
+*.p12
+*.pfx
+password.txt
