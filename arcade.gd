@@ -19,6 +19,9 @@ func float_decks(time):
  for j in pads.size():
   pads[j].position.y=.049*sin(time*1.87+j*1.96)
   pads[j].rotation.z=.011*sin(time*1.23+j)
+ for row in figures:
+  for p in row:
+   p.get_meta("head").rotation.y=.17*sin(time*1.83+p.position.z)
  for j in targets.size():targets[j].position.y=1.21+.11*sin(time*4.2+j)
  for j in tide.size():tide[j].position.y=.14+.07*sin(time*2.3+j*2.6)
 
@@ -123,7 +126,18 @@ func garages():
    piece(n,"ffe380",0,.413,d*1.31,2.72,.036,.073)
    for j in 3:piece(n,"6286a3",-.74+j*.74,.413,d*.99,.51,.03,.051)
   pack_model(n,"parking-plinth")
-  var bus=coach(n,0,0,rules.cards[i],1)
+  var bus=coach(n,0,0,rules.cards[i],1,false,true)
+  piece(bus,"fff2c8",.423,1.398,0,1.318,.065,1.074,.032)
+  piece(bus,"102348",.423,1.44,0,1.211,.055,.969,.025)
+  var route_id=Label3D.new()
+  bus.add_child(route_id)
+  route_id.text=char(65+rules.cards[i])
+  route_id.font_size=92
+  route_id.pixel_size=.011
+  route_id.outline_size=0
+  route_id.modulate=Color("fff4bb")
+  route_id.position=Vector3(.423,1.482,0)
+  route_id.rotation.x=-PI*.5
   prizes.append(bus)
   bus.visible=false
   var done=group(n,0,.47,1.27)
@@ -133,7 +147,7 @@ func garages():
   piece(done,"fff5ad",-.209,.137,.067,.422,.065,.144).rotation.y=-.78
   piece(done,"fff5ad",.122,.137,0,.72,.065,.144).rotation.y=.77
   bus.position.y=.4
-  pack_model(bus,str("bus",rules.cards[i],trim))
+  pack_model(bus,str("pair08",rules.cards[i],trim))
   var cover=group(n,0,0,-1.66)
   covers.append(cover)
   piece(cover,"152243",0,.94,1.66,3.08,1.58,3.34,.24)
@@ -205,7 +219,7 @@ func platforms():
    bus.position.y=.6
   var row=[]
   for j in lane.size():
-   var p=person(n,(j%2*2-1)*.49,-.43+j*1.03,lane[j])
+   var p=person(n,(j%2*2-1)*.49,-.43+j*1.03,lane[j],(i+j)%4)
    p.position.y=.66
    p.scale*=2.22
    if first==i and j==lane.size()-1:p.position.y+=.44

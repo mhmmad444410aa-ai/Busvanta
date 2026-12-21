@@ -33,3 +33,9 @@
 - The two arcade modes used fixed horizontal camera spans and fixed hit areas. Scale the view with expanded canvas width and test every pad centre after each scene change.
 - Ferry deck geometry now includes occupancy lights. Include occupancy in the mesh cache key. Use separate child nodes for changing legal destinations.
 - The garage shutters used to snap shut after a mismatch. Animate both shutters in parallel and block input until both have closed. Check a repeated tap, a mismatch and every pair.
+
+## 0.8.0
+- Input was discarded for the full arrival and boarding sequence. Store only one optional next selection, evaluate it against the predicted board and recheck after the solver. Repeated taps cancel. Never start two movements concurrently.
+- A high camera concealed faces under cap brims. Rotate the face at its own pivot, shorten the brim and key the packed mesh by accessory and route. Keep colour and hatch marks.
+- Garage numbers are positions. Bus roof letters identify pairs independently of paint. Use a separate cache key for the pair roof.
+- The accelerated headless queue exercise exited with WAV playback still active. Verbose logging showed only audio playback resources. Allow 1.2 seconds of wall time with the event loop active before quitting the test. The rerun passed with no leak warning.

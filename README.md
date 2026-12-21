@@ -36,3 +36,6 @@ Run Godot with --headless --script clearance.gd to check bus footprints. The edi
 
 ## 0.7.0
 Passenger Sort supports two taps or a drag between ferries. A gold ring marks the rider to move, mint chevrons mark legal destinations, and Undo restores the previous manifest. Bus Pairs uses numbered shutters and green match plates. The numbers identify locations rather than hidden colours. In the editor, use -- inspect allseven to capture all five modes and -- inspect testplay to run the ferry and garage animation sequence.
+
+## 0.8.0
+During an active dispatch, tap another available bus to queue it. Tap it again to cancel or tap a different available bus to replace it. The turquoise outline shows the pending move. The queue lasts one move and resets before deadlock or victory. Garage shutters have position numbers, and revealed buses have matching route letters. The three-star attempt target in Pairs is 14. Use the editor argument -- inspect review8 in a fresh isolated user data directory to exercise the real-time queue and reward sequence.

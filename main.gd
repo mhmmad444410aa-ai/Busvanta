@@ -201,6 +201,7 @@ func _process(delta):
   cam.position=cam.transform.basis.z*20+Vector3(60,.66,0)
  for i in line.size():
   if is_instance_valid(line[i]) and line[i].visible and not busy:
+   line[i].get_meta("head").rotation.y=.18*sin(clock*1.65+i*2.)
    line[i].position.y=.23+.027*sin(clock*4+i*.71)
  if focus_bus>=0 and not busy:
   fleet[focus_bus].position.y=.065+.065*sin(clock*7)
@@ -275,7 +276,7 @@ func reset_models():
     n.rotation.y=PI if dirs[i]==1 else 0
    else:n.hide()
  for i in state.left:
-  for j in puzzle.seats_for(queue[i]):line.append(person(self,-6.42+line.size()*.56,-7.51,queue[i]))
+  for j in puzzle.seats_for(queue[i]):line.append(person(self,-6.42+line.size()*.56,-7.51,queue[i],line.size()%4))
  for rider in line:rider.scale*=1.14
  signals()
 var gates=[]
@@ -326,8 +327,34 @@ func signals():
    piece(light,"ff3030",0,1.32,.22,.34,.33,.19,-1)
    if row!=3:piece(light,"ff293c",0,.07,0,.18,.27,1.94,.08)
   if row==3:lamps.append(piece(self,"ff293c",0,.08,10.96,10.6,.12,.12))
+var queued_bus=-1
+var predicted={}
+var reservation
+func queue_tap(point):
+ for i in fleet.size():
+  if predicted.mask & (1<<i):continue
+  var n=fleet[i]
+  var d=(cam.unproject_position(n.position+Vector3.UP*.85)-point).rotated(n.rotation.y)
+  if abs(d.x)>47*n.scale.x or abs(d.y)>30:continue
+  if not puzzle.legal(predicted,i):
+   tone(146)
+   return
+  if is_instance_valid(reservation):reservation.queue_free()
+  queued_bus=-1 if queued_bus==i else i
+  if queued_bus>=0:
+   reservation=group(n,0,.104,0)
+   for side in [-1,1]:
+    piece(reservation,"4ce6cd",0,0,side*.974,3.06,.096,.09,.032)
+    piece(reservation,"4ce6cd",side*1.54,0,0,.09,.096,1.96,.032)
+   pack_model(reservation,"reserved")
+   tone(665)
+  else:tone(330)
+  return
 var drag_lane=-1
 func _unhandled_input(e):
+ if busy and screen=="" and not predicted.is_empty() and e is InputEventMouseButton and e.button_index==1 and e.pressed:
+  queue_tap(e.position)
+  return
  if screen=="side" and not busy and e is InputEventMouseButton and e.button_index==1:
   var lane=pad_at(e.position)
   if e.pressed:
@@ -392,6 +419,7 @@ func move(i):
  busy=true
  history.append(state)
  var next=puzzle.step(state,i)
+ predicted=next
  next.streak=state.get("streak",0)+1 if next.events.size()>0 else 0
  next.best=maxi(next.streak,state.get("best",0))
  var slot=state.bays.find(-1)
@@ -441,6 +469,10 @@ func move(i):
   await Drive.roll(bus,Drive.departure(bus.position,forward),true,fast)
   bus.hide()
  state=next
+ predicted={}
+ var pending=queued_bus
+ queued_bus=-1
+ if is_instance_valid(reservation):reservation.queue_free()
  ui()
  signals()
  busy=false
@@ -450,6 +482,7 @@ func move(i):
   puzzle.seen.clear()
   solution=puzzle.solve(state)
   if solution==null:panel(10,[[3,undo],[5,start],[7,home]])
+  elif pending>=0 and puzzle.legal(state,pending):await attempt(pending)
 func board_rider(p,door,k):
  var front=Vector3(p.position.x,.23,-6.65)
  await Drive.walk(p,front,.155).finished
@@ -469,6 +502,7 @@ func undo():
  ui()
 func hint():
  used=true
+ ui()
  highlight(solution[0])
  tone(766)
 func combo_bonus(s):
@@ -484,7 +518,7 @@ func win():
  profile.wins[key]=max(stars,profile.wins.get(key,0))
  Save.write(profile)
  tone(990)
- panel(49 if mode==4 else 11,[[12,advance],[7,home]],"★".repeat(stars)+"   +"+str(gain))
+ victory_sheet(stars,gain)
  if not fast:
   for i in 36:
    var confetti=ColorRect.new()
@@ -497,6 +531,36 @@ func win():
    fx.tween_property(confetti,"position:y",990,1.2+randf())
    fx.tween_property(confetti,"rotation",12.0,1.5)
    fx.chain().tween_callback(confetti.queue_free)
+func victory_sheet(stars,gain):
+ var p=sheet(49 if mode==4 else 11,12,563)
+ words(p,trn([13,14,15,44,45][mode])+"  •  "+(trn(17) if daily!="" else trn(0)+" "+str(level)),25,54,400,58,22,"492e65")
+ tile(p,26,116,398,151,"352363",31)
+ for k in 3:
+  var width=119 if k==1 else 91
+  var star=art_icon(p,8,225+(k-1)*114-width*.5,124 if k==1 else 157,width)
+  star.pivot_offset=Vector2.ONE*width*.5
+  if k>=stars:star.modulate.a=.22
+  elif not fast:
+   star.scale=Vector2.ONE*.02
+   star.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(star,"scale",Vector2.ONE,.29).set_delay(.13*k+.12)
+ tile(p,107,277,236,69,"ffdd8a",32)
+ glyph(p,11,118,273,74)
+ var counter=words(p,"+"+str(gain),188,277,142,65,30,"763a2c")
+ if not fast and gain:
+  counter.create_tween().tween_method(func(v):counter.text="+"+str(roundi(v)),0.,float(gain),.6)
+ var last=daily!="" or level==(20 if mode>=3 else 100)
+ var forward=key_button(p,31,360,388,90,advance)
+ polish(forward,0,0,388,90,"087559","0cb98a",33)
+ glyph(forward,4,24,7,65)
+ words(forward,trn(7 if last else 12),79,1,250,77,29,"fffad1",4)
+ var left=key_button(p,31,461,186,64,start)
+ polish(left,0,0,186,64,"aa4c22","ef8732",24)
+ glyph(left,3,11,6,46)
+ words(left,trn(5),56,1,116,52,19,"ffffe6",3)
+ var right=key_button(p,233,461,186,64,levels if last else home)
+ polish(right,0,0,186,64,"562795","824bd4",24)
+ art_icon(right,11,12,6,46)
+ words(right,trn(0 if last else 7),55,1,121,52,19,"fff9df",3)
 func advance():
  if daily!="" or level==(20 if mode>=3 else 100):home()
  else:
@@ -544,6 +608,9 @@ func ui():
  top_pause()
  tile(hud,110,24,265,71,"1b1e46ed",28)
  words(hud,trn(0)+" "+str(level) if daily=="" else trn(17),115,25,255,48,25,"fff3d1")
+ for k in 3:
+  var star=art_icon(hud,8,198+k*29,7 if k!=1 else 0,32)
+  if used and k==2:star.modulate.a=.22
  tile(hud,134,73,217,11,"090f2e",5)
  if state.turn>0:
   tile(hud,136,75,213*state.turn/12,7,"47e6ae",3)
@@ -1054,6 +1121,13 @@ func test():
   mode=m
   level=[1,23,46][m]
   start()
+  predicted=puzzle.step(state,solution[0])
+  var spot=cam.unproject_position(fleet[solution[1]].position+Vector3.UP*.85)
+  queue_tap(spot)
+  assert(queued_bus==solution[1])
+  queue_tap(spot)
+  assert(queued_bus==-1)
+  predicted={}
   await attempt(solution[0])
   undo()
   assert(state.mask==0)
@@ -1137,6 +1211,11 @@ func side_ui():
  words(hud,trn(0)+" "+str(level),111,57,318,39,19,"fff0da")
  tile(hud,40,112,460,53,"11203ee8",22)
  words(hud,trn(47 if memory else (48 if first!=-1 else 46)),47,112,446,52,19,"fff6d9")
+ var on_target=turns<=14 if memory else moves.size()<=rules.path.size()
+ tile(hud,447,27,87,56,"142340ed",21)
+ for k in 3:
+  var star=art_icon(hud,8,451+25*k,37 if k!=1 else 30,30)
+  if k==2 and not on_target:star.modulate.a=.22
  var total=8 if memory else 4
  var passed=pairs.size()/2 if memory else rules.complete()
  var y=816+clampf(hud.position.y*.64,0.,100.)
@@ -1153,7 +1232,7 @@ func side_ui():
    undo_button.modulate.a=.5
  else:
   tile(hud,24,y+8,130,85,"142442ed",27)
-  words(hud,str(turns),24,y+7,130,49,28,"70ffe0")
+  words(hud,str(turns)+" / 14",24,y+7,130,49,22,"70ffe0" if turns<=14 else "ffc770")
   words(hud,trn(51),27,y+49,124,38,17,"fff3d9")
 func side_undo():
  if moves.is_empty():return
@@ -1267,6 +1346,33 @@ func inspect_build(args):
  mode=2
  level=1
  start()
+ if args.has("review8"):
+  mode=0
+  start()
+  fast=true
+  for step in solution.duplicate():await attempt(step)
+  fast=false
+  victory_sheet(int(profile.wins[gamekey()]),int(profile.coins))
+  for k in 14:await RenderingServer.frame_post_draw
+  get_viewport().get_texture().get_image().save_png("/tmp/win08.png")
+  mode=3
+  start()
+  for k in 3:await RenderingServer.frame_post_draw
+  get_viewport().get_texture().get_image().save_png("/tmp/sort08.png")
+  mode=0
+  start()
+  var ids=solution.duplicate()
+  attempt(ids[0])
+  await get_tree().create_timer(.32).timeout
+  await tap_at(cam.unproject_position(fleet[ids[1]].position+Vector3.UP*.85))
+  assert(queued_bus==ids[1])
+  await RenderingServer.frame_post_draw
+  get_viewport().get_texture().get_image().save_png("/tmp/queue08.png")
+  while busy:await get_tree().process_frame
+  assert(state.turn==2 and history.size()==2 and queued_bus==-1)
+  print("Buffered move passed")
+  get_tree().quit()
+  return
  if args.has("testplay"):
   mode=3
   start()
@@ -1297,7 +1403,7 @@ func inspect_build(args):
     await reveal(rules.cards.rfind(rules.cards[1]) if rules.cards.find(rules.cards[1])==1 else rules.cards.find(rules.cards[1]))
     await reveal(6 if not pairs.has(6) else 7)
    for k in 3:await RenderingServer.frame_post_draw
-   get_viewport().get_texture().get_image().save_png("/tmp/mode07-"+str(m)+".png")
+   get_viewport().get_texture().get_image().save_png("/tmp/mode08-"+str(m)+".png")
   get_tree().quit()
   return
  if args.has("yard"):

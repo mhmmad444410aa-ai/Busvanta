@@ -67,7 +67,7 @@ func piece(p,col,x,y,z,w,h,l,r=0.0):
 
 var glass=ShaderMaterial.new()
 var trees=[]
-func coach(p,x,z,id,dir,yard=false):
+func coach(p,x,z,id,dir,yard=false,paired=false):
  var n=group(p,x,0,z)
  n.rotation.y=PI if dir<0 else 0
  var col=paints[id]
@@ -148,8 +148,8 @@ func coach(p,x,z,id,dir,yard=false):
    pack_model(wheel,"rim"+str(side))
    piece(n,white if end>0 else "fe4141",1.376*end,.5,side*.38,.06,.14,.24,.03)
   piece(n,ink,1.12,.96,.698*side,.17,.21,.14,.06)
-  piece(n,white,.65,1.395+upper,side*.17,.6,.045,.15).rotation.y=side*.72
- piece(n,white,.19,1.395+upper,0,.88,.045,.15)
+  if not paired:piece(n,white,.65,1.395+upper,side*.17,.6,.045,.15).rotation.y=side*.72
+ if not paired:piece(n,white,.19,1.395+upper,0,.88,.045,.15)
  piece(n,Color(col).darkened(.23).to_html(false),-.74,1.389+upper,0,.87,.057,.76,.027)
  piece(n,Color(col).lightened(.27).to_html(false),-.74,1.426+upper,0,.82,.059,.7,.027)
  for t in [-1,1]:
@@ -168,40 +168,60 @@ func coach(p,x,z,id,dir,yard=false):
  n.set_meta("wheels",wheels)
  return n
 
-func person(p,x,z,id):
+func person(p,x,z,id,style=0):
  var n=group(p,x,.21,z)
  shade(n,0,.01,0,.77,.69)
  var legs=[]
  var arms=[]
  n.scale=Vector3(1.12,1.26,1.22)
- for d in [-1,1]:piece(n,ink,d*.087,.567,.184,.048,.065,.041,-1)
- for d in [-1,1]:
-  piece(n,"f5edcf",d*.088,.58,.202,.015,.015,.014,-1)
-  piece(n,"d9785c",d*.125,.526,.148,.048,.028,.03,-1)
-  piece(n,"6e3e3e",d*.018,.5,.183,.047,.015,.014,-1).rotation.z=d*.29
+ var skin=["f0ae7d","b96a46","e5a26c","8e503b"][style]
+ var head=group(n,0,.47,0)
+ head.rotation.x=-.51
+ n.set_meta("head",head)
  for side in [-1,1]:
   var leg=group(n,side*.082,.21,0)
   var arm=group(n,side*.17,.4,0)
   piece(leg,ink,0,-.103,.012,.14,.21,.16,-1)
   piece(arm,paints[id],0,-.11,0,.11,.24,.14,-1)
   piece(leg,"ffefd7",0,-.184,.042,.142,.08,.208,-1)
-  piece(arm,"ea996d",0,-.214,.011,.091,.107,.108,-1)
+  piece(arm,skin,0,-.214,.011,.091,.107,.108,-1)
   pack_model(leg,"shoe")
-  pack_model(arm,str("sleeve",id))
+  pack_model(arm,str("sleeve",id,style))
   piece(n,"263852",side*.096,.356,.106,.038,.191,.03)
-  piece(n,"503247",side*.179,.618,.027,.062,.105,.14,-1)
+
   legs.append(leg)
   arms.append(arm)
  piece(n,"263852",0,.344,-.147,.29,.284,.14,.061)
  piece(n,"ffb438",0,.329,-.214,.184,.036,.03)
  piece(n,"fff6db",0,.387,.142,.055,.088,.021)
  piece(n,"182f4c",0,.423,.134,.197,.053,.042,-1)
- for d in [-1,1]:piece(n,"f5b383",d*.185,.55,.031,.078,.105,.092,-1)
  piece(n,paints[id],0,.32,0,.35,.39,.29,-1)
- piece(n,"eea073",0,.59,0,.4,.41,.4,-1)
- piece(n,paints[id],0,.7,0,.46,.32,.47,-1)
- piece(n,paints[id],0,.659,.18,.39,.07,.19,-1)
- for i in id+1:piece(n,ink,(i-id*.5)*.057,.859,0,.032,.012,.12)
+ piece(n,"fff2c4",0,.307,.146,.028,.206,.019)
+ piece(n,"f4b54b",0,.215,.13,.102,.047,.028,.01)
+ for d in [-1,1]:piece(head,ink,d*.087,.567,.184,.048,.065,.041,-1)
+ for d in [-1,1]:
+  piece(head,"f5edcf",d*.088,.58,.202,.015,.015,.014,-1)
+  piece(head,"d9785c",d*.125,.526,.148,.048,.028,.03,-1)
+  piece(head,"6e3e3e",d*.018,.5,.183,.047,.015,.014,-1).rotation.z=d*.29
+ for d in [-1,1]:piece(head,skin,d*.185,.55,.031,.078,.105,.092,-1)
+
+ piece(head,skin,0,.59,0,.4,.41,.4,-1)
+ piece(head,paints[id],0,.7,0,.46,.32,.47,-1)
+ piece(head,paints[id],0,.672,.178,.397,.05,.145,-1)
+ for i in id+1:piece(head,ink,(i-id*.5)*.057,.859,0,.032,.012,.12)
+ for d in [-1,1]:
+  piece(head,"422338",d*.173,.617,.052,.069,.098,.118,-1)
+  if style==1:
+   piece(head,"10203c",d*.086,.569,.195,.162,.098,.047,.021)
+   piece(head,"7ce1eb",d*.086,.594,.222,.074,.015,.01)
+  if style==2:
+   piece(head,"253d65",d*.198,.58,0,.08,.157,.143,-1)
+   piece(head,"ffb534",d*.226,.577,0,.052,.107,.09,-1)
+  if style==3:piece(head,"ffe9b7",d*.158,.746,.123,.071,.044,.109,-1)
+ if style==1:piece(head,ink,0,.577,.206,.103,.026,.024)
+ if style==3:piece(head,"412639",0,.477,.125,.259,.093,.088,-1)
+ for part in head.get_children():part.position.y-=.47
+ pack_model(head,str("face",id,style))
  n.set_meta("legs",legs)
  n.set_meta("arms",arms)
  pack_model(n,str("person",id))
