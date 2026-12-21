@@ -67,13 +67,13 @@ func piece(p,col,x,y,z,w,h,l,r=0.0):
 
 var glass=ShaderMaterial.new()
 var trees=[]
-func coach(p,x,z,id,dir,yard=false,paired=false):
+func coach(p,x,z,id,dir,yard=false,paired=false,body_type=-1):
  var n=group(p,x,0,z)
  n.rotation.y=PI if dir<0 else 0
  var col=paints[id]
  shade(n,0,.078,0,3.91,2.12)
  var wheels=[]
- var variant=id%3
+ var variant=id%3 if body_type<0 else body_type
  var upper=.34 if yard and variant==2 else 0.
  if upper:
   piece(n,"142e49",0,1.45,0,2.65,.376,1.19,.128)
@@ -165,6 +165,33 @@ func coach(p,x,z,id,dir,yard=false,paired=false):
     piece(n,"233452",-.67,1.405,.514*d,1.01,.063,.06,.023)
  elif variant==2:
   for d in [-1,1]:piece(n,"ffeb94",0,1.39+upper,d*.536,2.34,.046,.047)
+ if variant==3:
+  n.scale=Vector3(1.025,.94,1.)
+  piece(n,"143959",1.32,.73,0,.129,.54,1.04,.055)
+  piece(n,"8dfaea",1.392,.48,0,.035,.074,.95,.017)
+  for d in [-1,1]:
+   piece(n,"153453",0,1.309,d*.498,2.33,.158,.213,.067)
+   piece(n,"6bffde",0,1.387,d*.507,2.21,.036,.085,.016)
+   piece(n,"15294c",-.48,.425,d*.602,1.46,.246,.058,.027)
+   for j in 4:piece(n,"63f8ce",-.93+j*.205,.426,d*.639,.096,.18,.019).rotation.z=-.48
+ elif variant==4:
+  n.scale=Vector3(.87,1.04,1.)
+  piece(n,"fff1bd",1.26,.599,0,.467,.49,1.13,.169)
+  piece(n,col,1.287,.756,0,.366,.224,1.134,.104)
+  piece(n,"3b4151",1.491,.533,0,.028,.195,.551)
+  for d in [-1,1]:
+   piece(n,"fff1bd",0,.686,d*.61,2.43,.181,.042,.019)
+   piece(n,"fff3ba",1.462,.612,d*.411,.099,.176,.17,-1)
+   piece(n,"693d35",-.29,1.398,d*.478,1.95,.079,.066,.03)
+   for j in 4:piece(n,"ffc255",-.953+j*.456,1.425,d*.48,.093,.093,.087,.032)
+ elif variant==5:
+  n.scale=Vector3(1.04,1.075,1.)
+  piece(n,"153854",1.297,1.089,0,.186,.532,1.014,.088).rotation.z=.21
+  piece(n,"67b3dc",1.372,1.075,0,.05,.295,.926,.023).rotation.z=.21
+  for d in [-1,1]:
+   piece(n,"112d47",-.158,.491,d*.607,1.974,.324,.051,.024)
+   for j in 3:piece(n,"77a6c0",-.727+j*.408,.49,d*.632,.355,.207,.023,.01)
+   for j in 5:piece(n,"acdfee",-1.045+j*.48,1.365,d*.504,.38,.04,.13,.019)
  n.set_meta("wheels",wheels)
  return n
 
@@ -178,6 +205,8 @@ func person(p,x,z,id,style=0):
  var head=group(n,0,.47,0)
  head.rotation.x=-.51
  n.set_meta("head",head)
+ n.set_meta("style",style)
+ n.scale.y*=[1.,1.054,.96,1.075][style]
  for side in [-1,1]:
   var leg=group(n,side*.082,.21,0)
   var arm=group(n,side*.17,.4,0)
@@ -185,8 +214,14 @@ func person(p,x,z,id,style=0):
   piece(arm,paints[id],0,-.11,0,.11,.24,.14,-1)
   piece(leg,"ffefd7",0,-.184,.042,.142,.08,.208,-1)
   piece(arm,skin,0,-.214,.011,.091,.107,.108,-1)
+  piece(leg,"263452",0,-.186,.122,.115,.025,.021)
   pack_model(leg,"shoe")
-  pack_model(arm,str("sleeve",id,style))
+  piece(arm,"fcefcd",0,-.172,.008,.113,.038,.137,-1)
+  if style==1 and side==1:
+   piece(arm,"482c32",0,-.27,0,.036,.123,.101,.017)
+   piece(arm,"a14c32",0,-.336,0,.12,.146,.239,.038)
+   piece(arm,"ffce56",.062,-.326,0,.015,.041,.062)
+  pack_model(arm,str("sleeve",id,style,side))
   piece(n,"263852",side*.096,.356,.106,.038,.191,.03)
 
   legs.append(leg)
@@ -196,6 +231,15 @@ func person(p,x,z,id,style=0):
  piece(n,"fff6db",0,.387,.142,.055,.088,.021)
  piece(n,"182f4c",0,.423,.134,.197,.053,.042,-1)
  piece(n,paints[id],0,.32,0,.35,.39,.29,-1)
+ if style==0:
+  piece(n,"fff0be",0,.425,0,.358,.071,.302,-1)
+  piece(n,"ffae21",.082,.34,.137,.059,.167,.036,.016).rotation.z=-.29
+ elif style==2:
+  piece(n,"3a2a48",0,.338,.142,.037,.297,.036).rotation.z=.91
+  piece(n,"74dfdb",.095,.276,.16,.132,.092,.035,.017)
+ elif style==3:
+  piece(n,"243546",0,.33,.085,.341,.289,.135,.058)
+  for d in [-1,1]:piece(n,"ffdb8a",d*.124,.362,.143,.03,.196,.032).rotation.z=-d*.28
  piece(n,"fff2c4",0,.307,.146,.028,.206,.019)
  piece(n,"f4b54b",0,.215,.13,.102,.047,.028,.01)
  for d in [-1,1]:piece(head,ink,d*.087,.567,.184,.048,.065,.041,-1)
@@ -224,7 +268,7 @@ func person(p,x,z,id,style=0):
  pack_model(head,str("face",id,style))
  n.set_meta("legs",legs)
  n.set_meta("arms",arms)
- pack_model(n,str("person",id))
+ pack_model(n,str("person",id,style))
  return n
 
 func tree(x,z,k):
@@ -501,6 +545,10 @@ func pack_model(root,key):
   material.vertex_color_use_as_albedo=true
   material.vertex_color_is_srgb=true
   material.roughness=.62
+  if key.begins_with("bus") or key.begins_with("pair"):
+   material.roughness=.29
+   material.metallic=.085
+   material.metallic_specular=.68
   st.set_material(material)
   packed_models[key]=st.commit()
  var batch=MeshInstance3D.new()
@@ -508,9 +556,23 @@ func pack_model(root,key):
  batch.mesh=packed_models[key]
  root.set_meta("shell",batch)
 
+var platform_lights=[]
 var city_lights
 func terminal_detail():
  city_lights=group(self,0,0,0)
+ var canopy=group(self,0,0,0)
+ for d in [-1,1]:
+  for j in 6:
+   var x=d*(.6+j*1.28)
+   piece(canopy,"132d4b",x,2.437,-8.16,1.24,.262,.176,.068)
+   var strip=group(self,x,2.459,-8.047)
+   platform_lights.append(strip)
+   piece(strip,"4ce6cd",0,0,0,1.05,.082,.078,.029)
+  for j in 4:
+   var x=d*(1.1+j*1.84)
+   piece(canopy,"143452",x,2.964,-10.64,1.69,.145,1.21,.062)
+   for k in 4:piece(canopy,"467099",x+(k-1.5)*.382,3.041,-10.64,.342,.064,1.07,.029)
+ pack_model(canopy,"canopy9")
  for x in [-3.98,0,3.98]:
   var panel=group(self,x,.085,-5.5)
   var label=Label3D.new()
@@ -583,3 +645,18 @@ func set_district(index):
  "24b3d5":["24b3d5","25bbbb","3b4cd9"],
  "1ba4c8":["1ba4c8","33bba2","151936"]}
  for key in mapping:mats[key].albedo_color=Color(mapping[key][index])
+
+
+func passenger_idle(p,time,phase):
+ var head=p.get_meta("head")
+ var style=p.get_meta("style")
+ var t=time+phase*.72
+ var look=sin(t*1.42)
+ var gesture=pow(maxf(0.,cos(t*1.16)),9.)
+ head.rotation.y=.25*look
+ head.rotation.x=-.52+.041*sin(t*3.2)+(.18*gesture if style==2 else 0.)
+ head.rotation.z=look*.051
+ var arms=p.get_meta("arms")
+ arms[0].rotation.x=.064*look
+ arms[1].rotation.x=-.076*look-gesture*[1.97,.14,1.35,.9][style]
+ arms[1].rotation.z=gesture*(.29+.21*sin(t*14.)) if style==0 else 0.

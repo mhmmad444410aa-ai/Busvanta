@@ -3,10 +3,10 @@ const D=preload("res://drive.gd")
 var probes=0
 func footprint(point,yaw,compact):
  var axis=Vector2(cos(yaw),-sin(yaw))
- return [Vector2(point.x,point.z),axis*(1.11 if compact else 1.47),axis.orthogonal()*.81]
+ return [Vector2(point.x,point.z),axis*(1.13 if compact else 1.49),axis.orthogonal()*.83]
 func intersects(a,b):
  var delta=b[0]-a[0]
- if delta.length_squared()>11:return false
+ if delta.length_squared()>12:return false
  for axis in [a[1],a[2],b[1],b[2]]:
   if abs(delta.dot(axis))>=abs(a[1].dot(axis))+abs(a[2].dot(axis))+abs(b[1].dot(axis))+abs(b[2].dot(axis)):return false
  return true

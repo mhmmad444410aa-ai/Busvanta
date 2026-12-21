@@ -39,3 +39,6 @@ Passenger Sort supports two taps or a drag between ferries. A gold ring marks th
 
 ## 0.8.0
 During an active dispatch, tap another available bus to queue it. Tap it again to cancel or tap a different available bus to replace it. The turquoise outline shows the pending move. The queue lasts one move and resets before deadlock or victory. Garage shutters have position numbers, and revealed buses have matching route letters. The three-star attempt target in Pairs is 14. Use the editor argument -- inspect review8 in a fresh isolated user data directory to exercise the real-time queue and reward sequence.
+
+## 0.9.0
+All five modes use the gold five-point reward shader. The map tracks stars per page. Dispatch yards mix six vehicle bodies independently of paint, including a compact retro shuttle and a panoramic coach. Pair identifiers remain deterministic. Passenger accessories and idle gestures are keyed by style. Use -- inspect reel9 with a clean, isolated editor profile to record a transfer, the last dispatch of the first puzzle, its reward and the next unlocked island.

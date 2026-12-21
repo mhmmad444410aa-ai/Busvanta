@@ -139,6 +139,7 @@ func make_landmark(n,k):
      piece(arm,colour,0,1.46,0,.97,.097,.14,.044)
      var car=group(arm,0,1.46,0)
      car.rotation.z=-a
+     car.create_tween().set_loops().tween_property(car,"rotation:z",-a-TAU,30.).from(-a)
      piece(car,paints[j%5],0,0,.15,.49,.48,.47,.13)
      piece(car,ink,0,.01,.37,.34,.17,.04)
     else:piece(arm,colour,.12,1.19,0,.35,1.02,.12,.059).rotation.z=-.28
@@ -195,8 +196,14 @@ func island_map(page):
  if is_instance_valid(district_node):district_node.free()
  district_node=group(self,-70,0,0)
  var p=district_node
- piece(p,["149abd","2475a6","177e90"][page%3],0,-.46,0,56,.3,52)
- for i in 118:
+ var sea=piece(p,"149abd",0,-.46,0,56,.3,52)
+ var ocean=ShaderMaterial.new()
+ ocean.shader=preload("res://archipelago.gdshader")
+ ocean.set_shader_parameter("direction",float(direction))
+ ocean.set_shader_parameter("deep",Color(["074978","182e72","10485a"][page%3]))
+ ocean.set_shader_parameter("shallow",Color(["21c4bb","7385d9","5cd595"][page%3]))
+ sea.material_override=ocean
+ for i in 44:
   var u=fmod(i*1.1347,21)-10
   var v=fmod(i*9.851,36)-18
   piece(p,"45cbd0" if i%3 else "83e4d9",u,-.28,v,.2+i%6*.13,.022,.066)
@@ -216,14 +223,14 @@ func island_map(page):
    piece(island,"ffb842",x+.18,.84,z+.14,.21,.18,.21,-1)
   var prop=group(island,side*.98,.45,-.12)
   prop.scale=Vector3.ONE*.92
-  if i==0:
+  if (i+page)%10==0:
    round_plinth(prop,.24,1.59,.42,"fff1c8")
    round_plinth(prop,.47,1.37,.12,"24b3d5")
    for j in 7:
     for k in 7:
      var t=k/6.
      piece(prop,"85f6f4",cos(j*TAU/7)*t*1.21,.58+sin(t*PI)*1.68,sin(j*TAU/7)*t*1.21,.16,.31,.16,-1)
-  else:make_landmark(prop,i)
+  else:make_landmark(prop,(i+page)%10)
   if i>0:
    var from=island_stop(i-1)
    var link=group(p,(pt.x+from.x)/2,.03,(pt.z+from.z)/2)
@@ -245,5 +252,10 @@ func island_map(page):
  piece(launch,"fff1bb",0,.19,0,1.97,.44,1.02,.211)
  piece(launch,"327294",0,.48,0,1.34,.38,.79,.14)
  piece(launch,"ffb049",0,.72,0,1.51,.17,.86,.079)
+ for d in [-1,1]:
+  piece(launch,"eafafa",-.2,.013,d*.564,1.61,.042,.09).rotation.y=-.16*d
+  for k in 3:piece(launch,"78c8d5",-.41+k*.41,.51,.397*d,.33,.229,.04)
+ piece(launch,"ffdb68",0,.95,0,.073,.479,.073)
+ piece(launch,"f54c3b",.19,1.09,0,.369,.19,.064)
  marker_bus=coach(p,0,0,0,1)
  marker_bus.scale=Vector3.ONE*.59

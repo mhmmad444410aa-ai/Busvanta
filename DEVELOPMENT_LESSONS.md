@@ -39,3 +39,9 @@
 - A high camera concealed faces under cap brims. Rotate the face at its own pivot, shorten the brim and key the packed mesh by accessory and route. Keep colour and hatch marks.
 - Garage numbers are positions. Bus roof letters identify pairs independently of paint. Use a separate cache key for the pair roof.
 - The accelerated headless queue exercise exited with WAV playback still active. Verbose logging showed only audio playback resources. Allow 1.2 seconds of wall time with the event loop active before quitting the test. The rerun passed with no leak warning.
+
+## 0.9.0
+- An atlas sunburst was not legible as a star at small sizes. Use one five-tip gold shader for gameplay, results, map and totals. Inspect it in both earned and missing states.
+- Water ripples repeated beyond the ten islands. Clamp the nearest row and mirror the stagger when the page changes.
+- Separate the chassis ID from paint and keep it in the mesh key. Physical envelopes measured up to 1.4821 and 0.8279 world units from the pivot. Check six bodies at build time and run clearance samples using 1.49 by 0.83 half-extents, with 1.13 for compressed length.
+- One rotor loop shadowed the passenger index. Use an independent rotor index. Check the real-time ferry transfer as well as the fast solver.

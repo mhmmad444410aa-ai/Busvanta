@@ -21,7 +21,7 @@ func float_decks(time):
   pads[j].rotation.z=.011*sin(time*1.23+j)
  for row in figures:
   for p in row:
-   p.get_meta("head").rotation.y=.17*sin(time*1.83+p.position.z)
+   passenger_idle(p,time,p.position.z+p.get_parent().position.x)
  for j in targets.size():targets[j].position.y=1.21+.11*sin(time*4.2+j)
  for j in tide.size():tide[j].position.y=.14+.07*sin(time*2.3+j*2.6)
 
@@ -126,7 +126,7 @@ func garages():
    piece(n,"ffe380",0,.413,d*1.31,2.72,.036,.073)
    for j in 3:piece(n,"6286a3",-.74+j*.74,.413,d*.99,.51,.03,.051)
   pack_model(n,"parking-plinth")
-  var bus=coach(n,0,0,rules.cards[i],1,false,true)
+  var bus=coach(n,0,0,rules.cards[i],1,false,true,rules.cards[i]%6)
   piece(bus,"fff2c8",.423,1.398,0,1.318,.065,1.074,.032)
   piece(bus,"102348",.423,1.44,0,1.211,.055,.969,.025)
   var route_id=Label3D.new()
@@ -215,7 +215,7 @@ func platforms():
     piece(n,"ffa92d",d*1.52,1.43,-.58+j*1.26,.23,.24,.23,-1)
   for d in [-1,1]:piece(n,"f87552",d*1.52,1.24,1.31,.075,.09,3.75)
   if done:
-   var bus=coach(n,0,-2.33,lane.front(),1)
+   var bus=coach(n,0,-2.33,lane.front(),1,false,false,(lane.front()+3)%6)
    bus.position.y=.6
   var row=[]
   for j in lane.size():

@@ -125,14 +125,20 @@ static func walk(p,end,t):
  var angle=atan2(diff.x,diff.z)
  var legs=p.get_meta("legs",[])
  var arms=p.get_meta("arms",[])
+ var head=p.get_meta("head")
  var tween=p.create_tween()
+ for arm in arms:arm.rotation.z=0.
  tween.tween_method(func(u):
   var stride=sin(u*TAU*minf(ceilf(dist/.52),maxf(1.,roundf(t*6.))))
   p.position=origin.lerp(end,u)+Vector3.UP*maxf(diff.y,0.)*sin(PI*u)*.32+Vector3.UP*abs(stride)*.053
   p.rotation.y=lerp_angle(start_angle,angle,minf(1.,u*4.))
   p.rotation.z=stride*.052
+  head.rotation.y=stride*.11
+  head.rotation.x=-.51+.15*sin(u*PI)+.048*abs(stride)
+  head.rotation.z=-p.rotation.z*.6
   for j in legs.size():
    legs[j].rotation.x=(1-2*j)*stride*.79
+   legs[j].position.y=.21+.052*maxf(0.,stride*(1-2*j))
    arms[j].rotation.x=(2*j-1)*stride*.56
   ,0.,1.,t)
  return tween

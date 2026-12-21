@@ -185,6 +185,15 @@ var selected=-1
 var languages=["English","العربية","Português","Русский","Türkçe","简体中文"]
 func _process(delta):
  clock+=delta
+ if screen=="":
+  for k in platform_lights.size():
+   var light=platform_lights[k]
+   light.scale.x=.45+.55*pow(.5+.5*cos(k*.7-clock*3.2),3.)
+  for k in crossing_lamps.size():
+   crossing_lamps[k].scale=Vector3.ONE*(1.+.19*sin(clock*6.+k*.23))
+ if screen=="map":
+  launch.rotation.z=.046*sin(clock*2.4)
+  marker_bus.position.y=.655+.054*sin(clock*3.6)
  if screen=="side" and not busy:float_decks(clock)
  for tree_node in trees:
   tree_node.rotation.z=.026*sin(clock*1.85+tree_node.position.x*.36+tree_node.position.z*.27)
@@ -201,7 +210,7 @@ func _process(delta):
   cam.position=cam.transform.basis.z*20+Vector3(60,.66,0)
  for i in line.size():
   if is_instance_valid(line[i]) and line[i].visible and not busy:
-   line[i].get_meta("head").rotation.y=.18*sin(clock*1.65+i*2.)
+   passenger_idle(line[i],clock,i)
    line[i].position.y=.23+.027*sin(clock*4+i*.71)
  if focus_bus>=0 and not busy:
   fleet[focus_bus].position.y=.065+.065*sin(clock*7)
@@ -252,7 +261,8 @@ func reset_models():
   var row=puzzle.rows[i]
   var count=puzzle.sizes[row]
   var slot=Drive.stall(row,count,i-puzzle.offsets[row])
-  var n=coach(self,slot.x,slot.z,board[i],dirs[i],true)
+  var body_type=(i*5+level+mode*2)%6
+  var n=coach(self,slot.x,slot.z,board[i],dirs[i],true,false,body_type)
   n.rotation.y=Drive.angle(row,dirs[i])
   if row==3:
    var turn=group(self,slot.x,.039,10.996)
@@ -266,8 +276,8 @@ func reset_models():
   var seats=puzzle.seats_for(board[i])
   if level>=5:
    for j in seats:
-    piece(n,"fff8d7",-.736+(j-(seats-1)*.5)*.215,1.485+(.34 if board[i]%3==2 else 0.),.285,.147,.051,.147,-1)
-  pack_model(n,str("bus",board[i],trim,":",seats if level>=5 else 0))
+    piece(n,"fff8d7",-.736+(j-(seats-1)*.5)*.215,1.485+(.34 if body_type==2 else 0.),.285,.147,.051,.147,-1)
+  pack_model(n,str("bus",board[i],trim,":",body_type,":",seats if level>=5 else 0))
   fleet.append(n)
   if state.mask & (1<<i):
    if state.bays.has(i):
@@ -298,11 +308,13 @@ func refresh_gates():
   for j in puzzle.seats_for(queue[i]):
    piece(g,"fff4bb",.28+.56*j-length*.5,1.56,-.287,.172,.106,.157,-1)
   x+=length
+var crossing_lamps=[]
 var lamps=[]
 func signals():
  refresh_gates()
  for l in lamps:l.queue_free()
  lamps.clear()
+ crossing_lamps.clear()
  for row in 4:
   var count=puzzle.sizes[row]
   for j in count:
@@ -324,7 +336,10 @@ func signals():
    lamps.append(light)
    piece(light,ink,0,.65,0,.18,1.26,.18,.08)
    piece(light,ink,0,1.21,0,.54,.64,.42,.15)
-   piece(light,"ff3030",0,1.32,.22,.34,.33,.19,-1)
+   var lamp_lens=group(light,0,1.32,.22)
+   crossing_lamps.append(lamp_lens)
+   piece(lamp_lens,"ff3030",0,0,0,.34,.33,.19,-1)
+   piece(lamp_lens,"ffb480",-.061,.043,.089,.082,.085,.041,-1)
    if row!=3:piece(light,"ff293c",0,.07,0,.18,.27,1.94,.08)
   if row==3:lamps.append(piece(self,"ff293c",0,.08,10.96,10.6,.12,.12))
 var queued_bus=-1
@@ -536,10 +551,11 @@ func victory_sheet(stars,gain):
  words(p,trn([13,14,15,44,45][mode])+"  •  "+(trn(17) if daily!="" else trn(0)+" "+str(level)),25,54,400,58,22,"492e65")
  tile(p,26,116,398,151,"352363",31)
  for k in 3:
-  var width=119 if k==1 else 91
+  var width=129 if k==1 else 100
   var star=art_icon(p,8,225+(k-1)*114-width*.5,124 if k==1 else 157,width)
   star.pivot_offset=Vector2.ONE*width*.5
-  if k>=stars:star.modulate.a=.22
+  star.rotation=(k-1)*.155
+  if k>=stars:star.material.set_shader_parameter("earned",false)
   elif not fast:
    star.scale=Vector2.ONE*.02
    star.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(star,"scale",Vector2.ONE,.29).set_delay(.13*k+.12)
@@ -547,7 +563,10 @@ func victory_sheet(stars,gain):
  glyph(p,11,118,273,74)
  var counter=words(p,"+"+str(gain),188,277,142,65,30,"763a2c")
  if not fast and gain:
-  counter.create_tween().tween_method(func(v):counter.text="+"+str(roundi(v)),0.,float(gain),.6)
+  counter.create_tween().tween_method(func(v):counter.text="+"+str(roundi(v)),0.,float(gain),.93)
+  for i in 8:
+   var coin=badge_coin(p,i)
+   animate_coin(coin,i)
  var last=daily!="" or level==(20 if mode>=3 else 100)
  var forward=key_button(p,31,360,388,90,advance)
  polish(forward,0,0,388,90,"087559","0cb98a",33)
@@ -561,6 +580,26 @@ func victory_sheet(stars,gain):
  polish(right,0,0,186,64,"562795","824bd4",24)
  art_icon(right,11,12,6,46)
  words(right,trn(0 if last else 7),55,1,121,52,19,"fff9df",3)
+func badge_coin(p,i):
+ var c=Control.new()
+ p.add_child(c)
+ c.mouse_filter=Control.MOUSE_FILTER_IGNORE
+ c.visible=false
+ for layer in 3:
+  var radius=16-layer*3
+  tile(c,-radius,-radius+2-layer,radius*2,radius*2,["9d5016","ffef72","ffac17"][layer],radius)
+ tile(c,-3,-7,6,13,"fff398",3)
+ return c
+func animate_coin(c,i):
+ var t=c.create_tween()
+ t.tween_interval(.23+i*.079)
+ t.tween_callback(c.show)
+ var origin=Vector2(107.+(i%3)*118.,198.)
+ t.tween_method(func(u):
+  c.position=origin.lerp(Vector2(156,309),u)+Vector2((i%2*2-1)*41.,-87.)*sin(PI*u)
+  c.scale=Vector2(.28+.72*abs(cos(2.*PI*u)),1.)*(1.-u*.42)
+  ,0.,1.,.47)
+ t.tween_callback(c.queue_free)
 func advance():
  if daily!="" or level==(20 if mode>=3 else 100):home()
  else:
@@ -610,7 +649,7 @@ func ui():
  words(hud,trn(0)+" "+str(level) if daily=="" else trn(17),115,25,255,48,25,"fff3d1")
  for k in 3:
   var star=art_icon(hud,8,198+k*29,7 if k!=1 else 0,32)
-  if used and k==2:star.modulate.a=.22
+  if used and k==2:star.material.set_shader_parameter("earned",false)
  tile(hud,134,73,217,11,"090f2e",5)
  if state.turn>0:
   tile(hud,136,75,213*state.turn/12,7,"47e6ae",3)
@@ -813,7 +852,20 @@ func artwork_control(x,y,w,h,file,callback):
  face.mouse_filter=Control.MOUSE_FILTER_IGNORE
  connect_action(b,callback)
  return b
+func medal_star(parent,x,y,width,earned=true):
+ var star=ColorRect.new()
+ parent.add_child(star)
+ star.position=Vector2(x,y)
+ star.size=Vector2.ONE*width
+ star.mouse_filter=Control.MOUSE_FILTER_IGNORE
+ star.material=ShaderMaterial.new()
+ star.material.shader=preload("res://gold_star.gdshader")
+ star.material.set_shader_parameter("phase",x*.0004)
+ star.material.set_shader_parameter("earned",earned)
+ star.material.set_shader_parameter("brilliance",1. if width>=60 else .19)
+ return star
 func art_icon(parent,i,x,y,w):
+ if i==8:return medal_star(parent,x,y,w)
  var icon=TextureRect.new()
  parent.add_child(icon)
  icon.texture=preload("res://map_atlas.png") if i>=9 else preload("res://atlas.png")
@@ -906,10 +958,17 @@ func show_levels(page):
  cam.size=16
  cam.rotation_degrees=Vector3(-51,0,0)
  cam.position=cam.transform.basis.z*30+Vector3(-70,.5,0)
- if profile.lang==1 and mode==0:
-  art_icon(hud,15,167,-26,206)
- else:
-  flat(trn([13,14,15,44,45][mode]),49,27,442,80,32,"ffdb53",9)
+ var edge=clampf(hud.position.y*.65,0.,76.)
+ var top=30-edge
+ polish(hud,55,top,430,87,"152b56","244678",35)
+ words(hud,trn([13,14,15,44,45][mode]),71,top+1,398,68,30,"ffefb6",5)
+ var earned=0
+ for j in 10:earned+=int(profile.wins.get(str(mode,"-",page*10+j+1),0))
+ tile(hud,107,top+69,326,46,"122141",20)
+ medal_star(hud,120,top+71,39)
+ words(hud,str(earned)+" / 30",160,top+66,96,49,20,"ffdd6a")
+ for j in pages:
+  tile(hud,273+j*14,top+85,11,12,"ffcd3f" if j==page else "507499",5)
  var frontier=unlocked(mode)
  var active=false
  for i in 10:
@@ -924,6 +983,7 @@ func show_levels(page):
    marker_bus.position=Vector3(pos.x,.61,pos.z+1.12)
    marker_bus.rotation.y=-.43 if pos.x>0 else PI+.43
   var b=map_control(center.x-42,center.y-42,84,84,play_level.bind(value))
+  if current:tile(b,-4,-3,92,92,"ffcc48aa",46)
   art_icon(b,13 if locked else (12 if current else 14),0,0,84)
   var num=flat(str(value),0,0,84,76,29 if value<100 else 22,"66360e" if current else "273954")
   num.reparent(b)
@@ -937,16 +997,15 @@ func show_levels(page):
    pulse.tween_property(b,"scale",Vector2.ONE*1.08,.63).set_trans(Tween.TRANS_SINE)
    pulse.tween_property(b,"scale",Vector2.ONE,.63).set_trans(Tween.TRANS_SINE)
  marker_bus.visible=active
+ var bottom=839+edge
  for d in [-1,1]:
-  var arrow=map_control(220+d*182,835,100,98,show_levels.bind((page+pages+d)%pages))
-  art_icon(arrow,10,0,0,99).flip_h=d<0
- var back=map_control(143,845,254,92,home)
- art_icon(back,11,0,-1,86)
- if profile.lang==1:art_icon(back,16,75,-48,182)
- else:
-  var caption=flat(trn(7),0,0,170,73,26,"ffcc47",8)
-  caption.reparent(back)
-  caption.position=Vector2(83,6)
+  var arrow=map_control(222+d*184,bottom,96,86,show_levels.bind((page+pages+d)%pages))
+  polish(arrow,0,0,96,86,"17366a","2861a1",31)
+  art_icon(arrow,10,13,4,70).flip_h=d<0
+ var back=map_control(148,bottom,244,86,home)
+ polish(back,0,0,244,86,"49248b","8052d2",31)
+ art_icon(back,11,11,3,74)
+ words(back,trn(7),79,1,154,70,23,"fff1c0",4)
 func play_level(value):
  if value<1 or value>unlocked(mode):
   tone(129)
@@ -1079,9 +1138,22 @@ func tap_at(pos):
   ev.pressed=pressed
   get_viewport().push_input(ev,true)
   await get_tree().process_frame
+func check_vehicle_bounds():
+ for kind in 6:
+  var bus=coach(self,0,0,kind%5,1,true,false,kind)
+  pack_model(bus,"bus-check-"+str(kind))
+  var hull=AABB()
+  for mesh in bus.find_children("*","MeshInstance3D",true,false):
+   if mesh.material_override==mats.ao:continue
+   hull=hull.merge(mesh.global_transform*mesh.get_aabb())
+  var extent=hull.position.abs().max(hull.end.abs())
+  assert(extent.x<=1.49 and extent.x*.755<=1.13 and extent.z<=.83)
+  bus.free()
+ print("Six body envelopes passed")
 func test():
  assert(combo_bonus({"best":1})==0 and combo_bonus({"best":3})==30 and combo_bonus({"best":12})==75)
  assert(OS.get_environment("BUSVANTA_TEST")=="1")
+ check_vehicle_bounds()
  for n in range(1,11):place_landmark(n)
  place_landmark(1)
  var scratch=Save.read()
@@ -1215,7 +1287,7 @@ func side_ui():
  tile(hud,447,27,87,56,"142340ed",21)
  for k in 3:
   var star=art_icon(hud,8,451+25*k,37 if k!=1 else 30,30)
-  if k==2 and not on_target:star.modulate.a=.22
+  if k==2 and not on_target:star.material.set_shader_parameter("earned",false)
  var total=8 if memory else 4
  var passed=pairs.size()/2 if memory else rules.complete()
  var y=816+clampf(hud.position.y*.64,0.,100.)
@@ -1308,16 +1380,24 @@ func transfer(i):
    p.reparent(lift,true)
    piece(lift,"124a67",0,-.01,0,1.23,.116,1.1,.055)
    piece(lift,"ffbf32",0,.044,0,1.12,.058,1.01,.025)
+   var rotors=[]
    for d in [-1,1]:
     piece(lift,"314159",d*.55,1.07,0,.046,2.12,.05)
     piece(lift,"ffad32",d*.48,2.12,0,.86,.145,.32,.071)
-    piece(lift,"214964",d*.86,2.24,0,.76,.063,.76,-1)
+    var rotor=group(lift,d*.86,2.26,0)
+    rotors.append(rotor)
+    piece(rotor,"172941",0,0,0,.83,.055,.124,.026)
+    piece(rotor,"52d6dc",0,.023,0,.108,.047,.83,.023)
+    piece(rotor,"ffcb65",0,.047,0,.193,.108,.193,-1)
    piece(lift,"ff8f2f",0,2.129,0,.84,.38,.71,.177)
    var t=create_tween()
    t.tween_method(func(u):
     var ease=u*u*(3.-2.*u)
     lift.global_position=from.lerp(end,ease)+Vector3.UP*sin(PI*u)*2.41
     lift.rotation.z=-.093*sin(u*TAU)
+    for r in 2:rotors[r].rotation.y=(1-2*r)*u*TAU*5.7
+    p.get_meta("head").rotation.y=sin(PI*u)*.47*sign(end.x-from.x)
+    for d in 2:p.get_meta("arms")[d].rotation.z=(2*d-1)*.82*sin(PI*u)
     ,0.,1.,.55+.024*from.distance_to(end))
    await t.finished
    lift.queue_free()
@@ -1346,6 +1426,41 @@ func inspect_build(args):
  mode=2
  level=1
  start()
+ if args.has("reel9"):
+  mode=3
+  start()
+  await get_tree().create_timer(.64).timeout
+  var step=rules.path.front()
+  await transfer(step[0])
+  await get_tree().create_timer(.3).timeout
+  await transfer(step[1])
+  await get_tree().create_timer(.35).timeout
+  mode=0
+  level=1
+  start()
+  fast=true
+  var route=solution.duplicate()
+  for j in 11:await attempt(route[j])
+  fast=false
+  await attempt(route[11])
+  await get_tree().create_timer(2.).timeout
+  levels()
+  await get_tree().create_timer(1.85).timeout
+  get_tree().quit()
+  return
+ if args.has("v9"):
+  mode=0
+  level=1
+  start()
+  fast=true
+  for step in solution.duplicate():await attempt(step)
+  fast=false
+  victory_sheet(3,120)
+  for k in 20:await RenderingServer.frame_post_draw
+  get_viewport().get_texture().get_image().save_png("/tmp/v9win.png")
+  levels()
+  for k in 4:await RenderingServer.frame_post_draw
+  get_viewport().get_texture().get_image().save_png("/tmp/v9map.png")
  if args.has("review8"):
   mode=0
   start()
@@ -1403,7 +1518,7 @@ func inspect_build(args):
     await reveal(rules.cards.rfind(rules.cards[1]) if rules.cards.find(rules.cards[1])==1 else rules.cards.find(rules.cards[1]))
     await reveal(6 if not pairs.has(6) else 7)
    for k in 3:await RenderingServer.frame_post_draw
-   get_viewport().get_texture().get_image().save_png("/tmp/mode08-"+str(m)+".png")
+   get_viewport().get_texture().get_image().save_png("/tmp/mode09-"+str(m)+".png")
   get_tree().quit()
   return
  if args.has("yard"):
@@ -1421,7 +1536,7 @@ func inspect_build(args):
   start()
   for name in ["gates","shop","victory"]:
    if name=="shop":shop()
-   if name=="victory":panel(11,[[12,advance],[7,home]],"★★★   +120")
+   if name=="victory":victory_sheet(3,120)
    for k in 5:await RenderingServer.frame_post_draw
    get_viewport().get_texture().get_image().save_png("/tmp/"+name+".png")
   get_tree().quit()
