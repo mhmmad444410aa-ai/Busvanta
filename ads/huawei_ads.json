@@ -1,0 +1,10 @@
+{
+  "provider": "Huawei Ads",
+  "banner_id": "l9fupi18nh",
+  "interstitial_id": "m0xfv21aw6",
+  "banner_placement": "bottom_all_screens",
+  "interstitial_trigger": "successful_level_completion",
+  "show_interstitial_on_start": false,
+  "show_interstitial_on_failure": false,
+  "show_interstitial_on_next_level": false
+}
